@@ -139,12 +139,12 @@
       }
     });
   </script>
-  <script type="module">
+<script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, set, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
-    apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWH1oybPMaM",
+    apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
     authDomain: "malika-39c3a.firebaseapp.com",
     databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
     projectId: "malika-39c3a",
@@ -156,7 +156,7 @@
 
   // Инициализация Firebase и Realtime Database
   const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
 
   // Пример проверки связи (чтение тестового узла test)
   onValue(ref(db, "test"), (snapshot) => {
