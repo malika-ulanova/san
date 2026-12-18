@@ -111,8 +111,9 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
 
-    const params = new URLSearchParams(location.search);
-    const room = params.get("room") || "7b-barabarsyzdyk";
+   const params = new URLSearchParams(location.search);
+const rawRoom = params.get("room") || "7b-barabarsyzdyk";
+const room = rawRoom.replace(/[^a-zA-Z0-9_-]/g, "") || "7b-barabarsyzdyk";
     const correct = { q1: "A", q2: "B", q3: "A", q4: "C", q5: "B", q6: "D" };
 
     document.getElementById("quizForm").addEventListener("submit", async (e) => {
