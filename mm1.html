@@ -139,5 +139,29 @@
       }
     });
   </script>
+  <script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWH1oybPMaM",
+    authDomain: "malika-39c3a.firebaseapp.com",
+    databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
+    projectId: "malika-39c3a",
+    storageBucket: "malika-39c3a.firebasestorage.app",
+    messagingSenderId: "1094873026147",
+    appId: "1:1094873026147:web:22a5c6357981f13d94f256",
+    measurementId: "G-H8WVYH9F3H"
+  };
+
+  // Инициализация Firebase и Realtime Database
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app);
+
+  // Пример проверки связи (чтение тестового узла test)
+  onValue(ref(db, "test"), (snapshot) => {
+    console.log("Данные из Firebase:", snapshot.val());
+  });
+</script>
 </body>
 </html>
