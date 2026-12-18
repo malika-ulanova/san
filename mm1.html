@@ -93,8 +93,24 @@
     </form>
   </div>
 
-  <script>
-    const DB_URL = "https://malika-39c3a-default-rtdb.firebaseio.com";
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
+      authDomain: "malika-39c3a.firebaseapp.com",
+      databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
+      projectId: "malika-39c3a",
+      storageBucket: "malika-39c3a.firebasestorage.app",
+      messagingSenderId: "1094873026147",
+      appId: "1:1094873026147:web:22a5c6357981f13d94f256",
+      measurementId: "G-H8WVYH9F3H"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
+
     const params = new URLSearchParams(location.search);
     const room = params.get("room") || "7b-barabarsyzdyk";
     const correct = { q1: "A", q2: "B", q3: "A", q4: "C", q5: "B", q6: "D" };
@@ -124,44 +140,16 @@
       btn.disabled = true;
 
       try {
-        const res = await fetch(`${DB_URL}/rooms/${encodeURIComponent(room)}/answers.json`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        await push(ref(db, `rooms/${room}/answers`), payload);
         msg.style.color = "#15803d";
         msg.textContent = `Жөнөтүлдү! Жыйынтык: ${score}/${payload.total}`;
       } catch (err) {
+        console.error("Firebase катасы:", err);
         btn.disabled = false;
         msg.style.color = "#b91c1c";
-        msg.textContent = "Ката кетти: интернетти же Firebase Rules текшериңиз.";
+        msg.textContent = `Ката кетти: ${err.message || "интернетти же Firebase Rules текшериңиз."}`;
       }
     });
   </script>
-<script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, set, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
-    authDomain: "malika-39c3a.firebaseapp.com",
-    databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
-    projectId: "malika-39c3a",
-    storageBucket: "malika-39c3a.firebasestorage.app",
-    messagingSenderId: "1094873026147",
-    appId: "1:1094873026147:web:22a5c6357981f13d94f256",
-    measurementId: "G-H8WVYH9F3H"
-  };
-
-  // Инициализация Firebase и Realtime Database
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
-
-  // Пример проверки связи (чтение тестового узла test)
-  onValue(ref(db, "test"), (snapshot) => {
-    console.log("Данные из Firebase:", snapshot.val());
-  });
-</script>
 </body>
 </html>
