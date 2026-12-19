@@ -114,7 +114,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
@@ -135,6 +135,16 @@
   const room = rawRoom.replace(/[^a-zA-Z0-9_-]/g, "") || "7b-barabarsyzdyk";
 
   const answersRef = ref(db, `rooms/${room}/answers`);
+
+  // Временная диагностика: вызовите testFirebase() в Console (F12)
+  window.testFirebase = async () => {
+    try {
+      await set(ref(db, `rooms/${room}/ping`), { ok: true, time: Date.now() });
+      alert("PING OK");
+    } catch (e) {
+      alert("PING ERR: " + e.message);
+    }
+  };
 
   // Вызывайте эту функцию внутри обработчика отправки формы/теста
   async function submitTestResult(e, { studentName = "", score = 0, total = 5, answers = [] }) {
