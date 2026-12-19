@@ -112,138 +112,62 @@
     </form>
   </div>
 
-  <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+  import { getDatabase, ref, push } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
-      authDomain: "malika-39c3a.firebaseapp.com",
-      databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
-      projectId: "malika-39c3a",
-      storageBucket: "malika-39c3a.firebasestorage.app",
-      messagingSenderId: "1094873026147",
-      appId: "1:1094873026147:web:22a5c6357981f13d94f256",
-      measurementId: "G-H8WVYH9F3H"
+  const firebaseConfig = {
+    apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
+    authDomain: "malika-39c3a.firebaseapp.com",
+    databaseURL: "https://malika-39c3a-default-rtdb.firebaseio.com",
+    projectId: "malika-39c3a",
+    storageBucket: "malika-39c3a.firebasestorage.app",
+    messagingSenderId: "1094873026147",
+    appId: "1:1094873026147:web:22a5c6357981f13d94f256",
+    measurementId: "G-H8WVYH9F3H"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
+
+  const params = new URLSearchParams(location.search);
+  const rawRoom = params.get("room") || "7b-barabarsyzdyk";
+  const room = rawRoom.replace(/[^a-zA-Z0-9_-]/g, "") || "7b-barabarsyzdyk";
+
+  const answersRef = ref(db, `rooms/${room}/answers`);
+
+  // Вызывайте эту функцию внутри обработчика отправки формы/теста
+  async function submitTestResult(e, { studentName = "", score = 0, total = 5, answers = [] }) {
+    e.preventDefault();
+
+    const msg = document.getElementById("msg");
+    const btn = e.target.querySelector("button");
+    if (btn) btn.disabled = true;
+
+    const payload = {
+      room,
+      studentName,
+      score,
+      total,
+      answers,
+      time: Date.now()
     };
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
-
-    const params = new URLSearchParams(location.search);
-    const rawRoom = params.get("room") || "7b-barabarsyzdyk";
-    const room = rawRoom.replace(/[^a-zA-Z0-9_-]/g, "") || "7b-barabarsyzdyk";
-    document.getElementById("roomInfo").textContent = Тайпа: ${room} — жалпы катышуучулар: 0;
-
-    const correct = { q1: "A", q2: "B", q3: "A", q4: "C", q5: "B", q6: "D" };
-    const qKeys = Object.keys(correct);
-
-    let studentsChart = null;
-    let questionsChart = null;
-
-    function renderCharts(records) {
-      const names = records.map((r, i) => r.name || Окуучу ${i + 1});
-      const scores = records.map((r) => Number(r.score) || 0);
-
-      const totalCount = records.length;
-      const percents = qKeys.map((q) => {
-        if (!totalCount) return 0;
-        let right = 0;
-        for (const r of records) {
-          if (r.answers && r.answers[q] === correct[q]) right++;
-        }
-        return Math.round((right / totalCount) * 100);
-      });
-
-      document.getElementById("roomInfo").textContent = Тайпа: ${room} — жалпы катышуучулар: ${totalCount};
-
-      const ctxStudents = document.getElementById("studentsChart").getContext("2d");
-      if (studentsChart) studentsChart.destroy();
-      studentsChart = new Chart(ctxStudents, {
-        type: "bar",
-        data: {
-          labels: names,
-          datasets: [{
-            label: "Упай",
-            data: scores,
-            backgroundColor: "#2563eb",
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          scales: {
-            y: { beginAtZero: true, max: 6, ticks: { stepSize: 1 } }
-          }
-        }
-      });
-
-      const ctxQuestions = document.getElementById("questionsChart").getContext("2d");
-      if (questionsChart) questionsChart.destroy();
-      questionsChart = new Chart(ctxQuestions, {
-        type: "bar",
-        data: {
-          labels: ["1-суроо", "2-суроо", "3-суроо", "4-суроо", "5-суроо", "6-суроо"],
-          datasets: [{
-            label: "Туура жооп (%)",
-            data: percents,
-            backgroundColor: "#16a34a",
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          scales: {
-            y: { beginAtZero: true, max: 100, ticks: { stepSize: 20 } }
-          }
-        }
-      });
-    }
-
-    const answersRef = ref(db, rooms/${room}/answers);
-    onValue(answersRef, (snapshot) => {
-      const val = snapshot.val();
-      const records = val
-        ? Object.values(val).sort((a, b) => (a.time || 0) - (b.time || 0))
-        : [];
-      renderCharts(records);
-    });
-
-    document.getElementById("quizForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("studentName").value.trim();
-      const data = new FormData(e.target);
-      let score = 0;
-      const answers = {};
-      for (const [k, ans] of Object.entries(correct)) {
-        const val = data.get(k);
-        answers[k] = val;
-        if (val === ans) score++;
-      }
-
-      const payload = {
-        name,
-        score,
-        total: qKeys.length,
-        answers,
-        time: Date.now()
-      };
-
-      const msg = document.getElementById("msg");
-      const btn = e.target.querySelector("button");
-      btn.disabled = true;
-
-      try {
-        await push(answersRef, payload);
+    try {
+      await push(answersRef, payload);
+      if (msg) {
         msg.style.color = "#15803d";
-        msg.textContent = Жөнөтүлдү! Жыйынтык: ${score}/${payload.total};
-      } catch (err) {
-        console.error("Firebase катасы:", err);
-        btn.disabled = false;
-        msg.style.color = "#b91c1c";
-        msg.textContent = Ката кетти: ${err.message || "интернетти же Firebase Rules текшериңиз."};
+        msg.textContent = `Жөнөтүлдү! Жыйынтык: ${score}/${total}`;
       }
-    });
-  </script>
+    } catch (err) {
+      console.error("Firebase катасы:", err);
+      if (btn) btn.disabled = false;
+      if (msg) {
+        msg.style.color = "#b91c1c";
+        msg.textContent = `Ката кетти: ${err.message || "интернетти же Firebase Rules текшериңиз."}`;
+      }
+    }
+  }
+</script>
 </body>
 </html>
