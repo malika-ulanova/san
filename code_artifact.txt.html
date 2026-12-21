@@ -390,132 +390,454 @@
                     </div>
                 </div>
             </section>
+<!-- 5. 3-ДОСКА (Easy Tasks + Canvas + Keypads) -->
+  <section id="tab-boards" class="tab-section fade-in h-full flex flex-col max-w-7xl mx-auto">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-3 shrink-0">
+      <div>
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800">3 Подгруппа бир убакытта (Смарт-доска)</h1>
+        <p class="text-xs text-slate-500">Жеңил эсептерди 3 команда бир учурда доскага чийип чыгарат.</p>
+      </div>
+      <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow">
+        <span>⏱️</span>
+        <span id="boardTimerDisplay" class="font-black text-xl w-14 text-center">01:00</span>
+        <button type="button" onclick="window.startBoardTimer()" class="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Баштоо</button>
+        <button type="button" onclick="window.resetBoardTimer()" class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">Кайра</button>
+      </div>
+    </div>
 
-            <!-- 5. 3-ДОСКА (Easy Tasks + Canvas) -->
-            <section id="tab-boards" class="tab-section hidden fade-in h-full flex flex-col">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-3 shrink-0">
-                    <div>
-                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800">3 Подгруппа бир убакытта (Смарт-доска)</h1>
-                        <p class="text-xs text-slate-500">Жеңил эсептерди 3 команда бир учурда доскага чийип чыгарат.</p>
-                    </div>
-                    <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow">
-                        <span>⏱️</span>
-                        <span id="boardTimerDisplay" class="font-black text-xl w-14 text-center">01:00</span>
-                        <button type="button" onclick="window.startBoardTimer()" class="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Баштоо</button>
-                        <button type="button" onclick="window.resetBoardTimer()" class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">Кайра</button>
-                    </div>
-                </div>
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-[520px]">
+      <!-- Board 0 -->
+      <div class="bg-white border-2 border-blue-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+        <div class="bg-blue-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+          <span class="font-extrabold text-sm">1-подгруппа</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="window.prevBoardProblem(0)" class="text-xs bg-blue-700 hover:bg-blue-500 px-2 py-1 rounded-lg font-bold">←</button>
+            <select id="bp-0-select" onchange="window.selectBoardProblem(0, this.value)" class="text-xs bg-blue-800 text-white px-1.5 py-1 rounded-lg font-bold border border-blue-400"></select>
+            <button type="button" onclick="window.nextBoardProblem(0)" class="text-xs bg-blue-500 hover:bg-blue-400 px-2 py-1 rounded-lg font-bold">→</button>
+          </div>
+        </div>
+        <div class="p-2.5 bg-blue-50 border-b border-blue-100 text-center">
+          <div class="flex items-center justify-between text-[11px] text-blue-700 font-bold mb-0.5">
+            <span id="bp-0-num">Эсеп 1 / 15</span>
+            <button type="button" onclick="window.toggleBoardAnswer(0)" class="underline hover:text-blue-900">Жообун көрсөт</button>
+          </div>
+          <div class="text-base sm:text-lg font-black text-slate-900" id="bp-0-text">5, 10, 15, __, __</div>
+        </div>
+        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="window.setPen(0, '#2563eb', false)" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(0, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(0, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(0, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+          </div>
+          <button type="button" onclick="window.clearCanvas(0)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+        </div>
+        <div class="relative flex-1 min-h-[190px]">
+          <canvas id="canvas-0" class="board-canvas w-full h-full block"></canvas>
+        </div>
+        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-1.5">
+          <button type="button" onclick="window.toggleKeypad(0)" title="Клавиатура" class="px-2.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">⌨️</button>
+          <input type="text" id="bp-0-input" placeholder="Мисалы: 20, 25" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+          <button type="button" onclick="window.checkBoardProblem(0)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">Текшерүү</button>
+        </div>
+        <div id="bp-0-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+        <div id="keypad-0" class="hidden px-2 pb-2 pt-1 grid grid-cols-6 gap-1 select-none border-t border-slate-100 bg-white"></div>
+      </div>
 
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-[480px]">
-                    <!-- Board 0 -->
-                    <div class="bg-white border-2 border-blue-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                        <div class="bg-blue-600 text-white px-3 py-2 flex items-center justify-between gap-1">
-                            <span class="font-extrabold text-sm">1-подгруппа</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="window.prevBoardProblem(0)" class="text-xs bg-blue-700 hover:bg-blue-500 px-2 py-1 rounded-lg font-bold">←</button>
-                                <select id="bp-0-select" onchange="window.selectBoardProblem(0, this.value)" class="text-xs bg-blue-800 text-white px-1.5 py-1 rounded-lg font-bold border border-blue-400"></select>
-                                <button type="button" onclick="window.nextBoardProblem(0)" class="text-xs bg-blue-500 hover:bg-blue-400 px-2 py-1 rounded-lg font-bold">→</button>
-                            </div>
-                        </div>
-                        <div class="p-2.5 bg-blue-50 border-b border-blue-100 text-center">
-                            <div class="flex items-center justify-between text-[11px] text-blue-700 font-bold mb-0.5">
-                                <span id="bp-0-num">Эсеп 1 / 15</span>
-                                <button type="button" onclick="window.toggleBoardAnswer(0)" class="underline hover:text-blue-900">Жообун көрсөт</button>
-                            </div>
-                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-0-text">5, 10, 15, __, __</div>
-                        </div>
-                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="window.setPen(0, '#2563eb', false)" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(0, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(0, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(0, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
-                            </div>
-                            <button type="button" onclick="window.clearCanvas(0)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
-                        </div>
-                        <div class="relative flex-1 min-h-[200px]">
-                            <canvas id="canvas-0" class="board-canvas w-full h-full block"></canvas>
-                        </div>
-                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
-                            <input type="text" id="bp-0-input" placeholder="Мисалы: 20, 25" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
-                            <button type="button" onclick="window.checkBoardProblem(0)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">Текшерүү</button>
-                        </div>
-                        <div id="bp-0-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
-                    </div>
+      <!-- Board 1 -->
+      <div class="bg-white border-2 border-emerald-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+        <div class="bg-emerald-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+          <span class="font-extrabold text-sm">2-подгруппа</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="window.prevBoardProblem(1)" class="text-xs bg-emerald-700 hover:bg-emerald-500 px-2 py-1 rounded-lg font-bold">←</button>
+            <select id="bp-1-select" onchange="window.selectBoardProblem(1, this.value)" class="text-xs bg-emerald-800 text-white px-1.5 py-1 rounded-lg font-bold border border-emerald-400"></select>
+            <button type="button" onclick="window.nextBoardProblem(1)" class="text-xs bg-emerald-500 hover:bg-emerald-400 px-2 py-1 rounded-lg font-bold">→</button>
+          </div>
+        </div>
+        <div class="p-2.5 bg-emerald-50 border-b border-emerald-100 text-center">
+          <div class="flex items-center justify-between text-[11px] text-emerald-700 font-bold mb-0.5">
+            <span id="bp-1-num">Эсеп 1 / 15</span>
+            <button type="button" onclick="window.toggleBoardAnswer(1)" class="underline hover:text-emerald-900">Жообун көрсөт</button>
+          </div>
+          <div class="text-base sm:text-lg font-black text-slate-900" id="bp-1-text">1, 4, __, 16, 25</div>
+        </div>
+        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="window.setPen(1, '#059669', false)" class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(1, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(1, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(1, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+          </div>
+          <button type="button" onclick="window.clearCanvas(1)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+        </div>
+        <div class="relative flex-1 min-h-[190px]">
+          <canvas id="canvas-1" class="board-canvas w-full h-full block"></canvas>
+        </div>
+        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-1.5">
+          <button type="button" onclick="window.toggleKeypad(1)" title="Клавиатура" class="px-2.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">⌨️</button>
+          <input type="text" id="bp-1-input" placeholder="Жооп" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+          <button type="button" onclick="window.checkBoardProblem(1)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Текшерүү</button>
+        </div>
+        <div id="bp-1-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+        <div id="keypad-1" class="hidden px-2 pb-2 pt-1 grid grid-cols-6 gap-1 select-none border-t border-slate-100 bg-white"></div>
+      </div>
 
-                    <!-- Board 1 -->
-                    <div class="bg-white border-2 border-emerald-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                        <div class="bg-emerald-600 text-white px-3 py-2 flex items-center justify-between gap-1">
-                            <span class="font-extrabold text-sm">2-подгруппа</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="window.prevBoardProblem(1)" class="text-xs bg-emerald-700 hover:bg-emerald-500 px-2 py-1 rounded-lg font-bold">←</button>
-                                <select id="bp-1-select" onchange="window.selectBoardProblem(1, this.value)" class="text-xs bg-emerald-800 text-white px-1.5 py-1 rounded-lg font-bold border border-emerald-400"></select>
-                                <button type="button" onclick="window.nextBoardProblem(1)" class="text-xs bg-emerald-500 hover:bg-emerald-400 px-2 py-1 rounded-lg font-bold">→</button>
-                            </div>
-                        </div>
-                        <div class="p-2.5 bg-emerald-50 border-b border-emerald-100 text-center">
-                            <div class="flex items-center justify-between text-[11px] text-emerald-700 font-bold mb-0.5">
-                                <span id="bp-1-num">Эсеп 1 / 15</span>
-                                <button type="button" onclick="window.toggleBoardAnswer(1)" class="underline hover:text-emerald-900">Жообун көрсөт</button>
-                            </div>
-                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-1-text">1, 4, __, 16, 25</div>
-                        </div>
-                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="window.setPen(1, '#059669', false)" class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(1, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(1, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(1, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
-                            </div>
-                            <button type="button" onclick="window.clearCanvas(1)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
-                        </div>
-                        <div class="relative flex-1 min-h-[200px]">
-                            <canvas id="canvas-1" class="board-canvas w-full h-full block"></canvas>
-                        </div>
-                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
-                            <input type="text" id="bp-1-input" placeholder="Жооп" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
-                            <button type="button" onclick="window.checkBoardProblem(1)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Текшерүү</button>
-                        </div>
-                        <div id="bp-1-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
-                    </div>
+      <!-- Board 2 -->
+      <div class="bg-white border-2 border-purple-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+        <div class="bg-purple-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+          <span class="font-extrabold text-sm">3-подгруппа</span>
+          <div class="flex items-center gap-1">
+            <button type="button" onclick="window.prevBoardProblem(2)" class="text-xs bg-purple-700 hover:bg-purple-500 px-2 py-1 rounded-lg font-bold">←</button>
+            <select id="bp-2-select" onchange="window.selectBoardProblem(2, this.value)" class="text-xs bg-purple-800 text-white px-1.5 py-1 rounded-lg font-bold border border-purple-400"></select>
+            <button type="button" onclick="window.nextBoardProblem(2)" class="text-xs bg-purple-500 hover:bg-purple-400 px-2 py-1 rounded-lg font-bold">→</button>
+          </div>
+        </div>
+        <div class="p-2.5 bg-purple-50 border-b border-purple-100 text-center">
+          <div class="flex items-center justify-between text-[11px] text-purple-700 font-bold mb-0.5">
+            <span id="bp-2-num">Эсеп 1 / 15</span>
+            <button type="button" onclick="window.toggleBoardAnswer(2)" class="underline hover:text-purple-900">Жообун көрсөт</button>
+          </div>
+          <div class="text-base sm:text-lg font-black text-slate-900" id="bp-2-text">30, 27, 24, __, __</div>
+        </div>
+        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="window.setPen(2, '#7c3aed', false)" class="w-6 h-6 rounded-full bg-purple-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(2, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(2, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+            <button type="button" onclick="window.setPen(2, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+          </div>
+          <button type="button" onclick="window.clearCanvas(2)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+        </div>
+        <div class="relative flex-1 min-h-[190px]">
+          <canvas id="canvas-2" class="board-canvas w-full h-full block"></canvas>
+        </div>
+        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-1.5">
+          <button type="button" onclick="window.toggleKeypad(2)" title="Клавиатура" class="px-2.5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">⌨️</button>
+          <input type="text" id="bp-2-input" placeholder="Мисалы: 21, 18" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+          <button type="button" onclick="window.checkBoardProblem(2)" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs">Текшерүү</button>
+        </div>
+        <div id="bp-2-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+        <div id="keypad-2" class="hidden px-2 pb-2 pt-1 grid grid-cols-6 gap-1 select-none border-t border-slate-100 bg-white"></div>
+      </div>
+    </div>
+  </section>
 
-                    <!-- Board 2 -->
-                    <div class="bg-white border-2 border-purple-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
-                        <div class="bg-purple-600 text-white px-3 py-2 flex items-center justify-between gap-1">
-                            <span class="font-extrabold text-sm">3-подгруппа</span>
-                            <div class="flex items-center gap-1">
-                                <button type="button" onclick="window.prevBoardProblem(2)" class="text-xs bg-purple-700 hover:bg-purple-500 px-2 py-1 rounded-lg font-bold">←</button>
-                                <select id="bp-2-select" onchange="window.selectBoardProblem(2, this.value)" class="text-xs bg-purple-800 text-white px-1.5 py-1 rounded-lg font-bold border border-purple-400"></select>
-                                <button type="button" onclick="window.nextBoardProblem(2)" class="text-xs bg-purple-500 hover:bg-purple-400 px-2 py-1 rounded-lg font-bold">→</button>
-                            </div>
-                        </div>
-                        <div class="p-2.5 bg-purple-50 border-b border-purple-100 text-center">
-                            <div class="flex items-center justify-between text-[11px] text-purple-700 font-bold mb-0.5">
-                                <span id="bp-2-num">Эсеп 1 / 15</span>
-                                <button type="button" onclick="window.toggleBoardAnswer(2)" class="underline hover:text-purple-900">Жообун көрсөт</button>
-                            </div>
-                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-2-text">30, 27, 24, __, __</div>
-                        </div>
-                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
-                            <div class="flex items-center gap-1.5">
-                                <button type="button" onclick="window.setPen(2, '#7c3aed', false)" class="w-6 h-6 rounded-full bg-purple-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(2, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(2, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
-                                <button type="button" onclick="window.setPen(2, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
-                            </div>
-                            <button type="button" onclick="window.clearCanvas(2)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
-                        </div>
-                        <div class="relative flex-1 min-h-[200px]">
-                            <canvas id="canvas-2" class="board-canvas w-full h-full block"></canvas>
-                        </div>
-                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
-                            <input type="text" id="bp-2-input" placeholder="Мисалы: 21, 18" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
-                            <button type="button" onclick="window.checkBoardProblem(2)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs">Текшерүү</button>
-                        </div>
-                        <div id="bp-2-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
-                    </div>
-                </div>
-            </section>
+  <script>
+    // 1. 3 подгруппа үчүн 15тен жеңил эсеп
+    const boardProblems = {
+      0: [
+        { q: "5, 10, 15, __, __", a: "20, 25" },
+        { q: "2, 4, 6, 8, __", a: "10" },
+        { q: "10, 20, 30, __, __", a: "40, 50" },
+        { q: "12 + 18 = __", a: "30" },
+        { q: "45 - 15 = __", a: "30" },
+        { q: "6 × 7 = __", a: "42" },
+        { q: "36 : 4 = __", a: "9" },
+        { q: "3, 6, 9, __, __", a: "12, 15" },
+        { q: "100 - 37 = __", a: "63" },
+        { q: "8 × 5 = __", a: "40" },
+        { q: "15 + 25 = __", a: "40" },
+        { q: "50 : 2 = __", a: "25" },
+        { q: "11, 22, 33, __", a: "44" },
+        { q: "9 × 3 = __", a: "27" },
+        { q: "72 - 12 = __", a: "60" }
+      ],
+      1: [
+        { q: "1, 4, __, 16, 25", a: "9" },
+        { q: "2, 5, 8, 11, __", a: "14" },
+        { q: "20, 18, 16, __", a: "14" },
+        { q: "14 + 16 = __", a: "30" },
+        { q: "50 - 22 = __", a: "28" },
+        { q: "7 × 4 = __", a: "28" },
+        { q: "48 : 6 = __", a: "8" },
+        { q: "4, 8, 12, __, __", a: "16, 20" },
+        { q: "80 - 25 = __", a: "55" },
+        { q: "9 × 4 = __", a: "36" },
+        { q: "19 + 11 = __", a: "30" },
+        { q: "60 : 3 = __", a: "20" },
+        { q: "10, 15, 20, __", a: "25" },
+        { q: "6 × 6 = __", a: "36" },
+        { q: "90 - 45 = __", a: "45" }
+      ],
+      2: [
+        { q: "30, 27, 24, __, __", a: "21, 18" },
+        { q: "1, 3, 5, 7, __", a: "9" },
+        { q: "40, 35, 30, __", a: "25" },
+        { q: "17 + 13 = __", a: "30" },
+        { q: "60 - 18 = __", a: "42" },
+        { q: "8 × 3 = __", a: "24" },
+        { q: "45 : 5 = __", a: "9" },
+        { q: "2, 4, 8, 16, __", a: "32" },
+        { q: "70 - 29 = __", a: "41" },
+        { q: "7 × 5 = __", a: "35" },
+        { q: "24 + 16 = __", a: "40" },
+        { q: "80 : 4 = __", a: "20" },
+        { q: "50, 40, 30, __", a: "20" },
+        { q: "5 × 5 = __", a: "25" },
+        { q: "100 - 55 = __", a: "45" }
+      ]
+    };
+
+    const currentIdx = [0, 0, 0];
+    const pens = [
+      { color: '#2563eb', eraser: false },
+      { color: '#059669', eraser: false },
+      { color: '#7c3aed', eraser: false }
+    ];
+    const canvases = [];
+    const contexts = [];
+
+    // 2. ТАЙМЕР
+    let timerInterval = null;
+    let timeLeft = 60;
+
+    function updateTimerDisplay() {
+      const mins = String(Math.floor(timeLeft / 60)).padStart(2, '0');
+      const secs = String(timeLeft % 60).padStart(2, '0');
+      document.getElementById('boardTimerDisplay').textContent = `${mins}:${secs}`;
+    }
+
+    window.startBoardTimer = function() {
+      if (timerInterval) return;
+      timerInterval = setInterval(() => {
+        if (timeLeft > 0) {
+          timeLeft--;
+          updateTimerDisplay();
+        } else {
+          clearInterval(timerInterval);
+          timerInterval = null;
+          alert("Убакыт бүттү! ⏰");
+        }
+      }, 1000);
+    };
+
+    window.resetBoardTimer = function() {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      timeLeft = 60;
+      updateTimerDisplay();
+    };
+
+    // 3. ЭСЕПТЕР
+    function renderProblem(boardId) {
+      const idx = currentIdx[boardId];
+      const prob = boardProblems[boardId][idx];
+      const total = boardProblems[boardId].length;
+
+      document.getElementById(`bp-${boardId}-num`).textContent = `Эсеп ${idx + 1} / ${total}`;
+      document.getElementById(`bp-${boardId}-text`).textContent = prob.q;
+      document.getElementById(`bp-${boardId}-select`).value = idx;
+      document.getElementById(`bp-${boardId}-input`).value = '';
+      const fb = document.getElementById(`bp-${boardId}-feedback`);
+      fb.textContent = '';
+      fb.className = 'text-center text-xs font-bold pb-1.5 min-h-[18px]';
+    }
+
+    window.prevBoardProblem = function(boardId) {
+      const total = boardProblems[boardId].length;
+      currentIdx[boardId] = (currentIdx[boardId] - 1 + total) % total;
+      renderProblem(boardId);
+      window.clearCanvas(boardId);
+    };
+
+    window.nextBoardProblem = function(boardId) {
+      const total = boardProblems[boardId].length;
+      currentIdx[boardId] = (currentIdx[boardId] + 1) % total;
+      renderProblem(boardId);
+      window.clearCanvas(boardId);
+    };
+
+    window.selectBoardProblem = function(boardId, val) {
+      currentIdx[boardId] = parseInt(val, 10);
+      renderProblem(boardId);
+      window.clearCanvas(boardId);
+    };
+
+    window.toggleBoardAnswer = function(boardId) {
+      const prob = boardProblems[boardId][currentIdx[boardId]];
+      const fb = document.getElementById(`bp-${boardId}-feedback`);
+      fb.textContent = `Жообу: ${prob.a}`;
+      fb.className = 'text-center text-xs font-bold pb-1.5 min-h-[18px] text-amber-600';
+    };
+
+    window.checkBoardProblem = function(boardId) {
+      const prob = boardProblems[boardId][currentIdx[boardId]];
+      const input = document.getElementById(`bp-${boardId}-input`).value.trim();
+      const fb = document.getElementById(`bp-${boardId}-feedback`);
+
+      const norm = s => s.replace(/\s+/g, '').toLowerCase();
+      if (norm(input) === norm(prob.a)) {
+        fb.textContent = '✅ Туура! Азаматсыңар!';
+        fb.className = 'text-center text-xs font-bold pb-1.5 min-h-[18px] text-emerald-600';
+      } else {
+        fb.textContent = '❌ Туура эмес, кайра аракет кылгыла.';
+        fb.className = 'text-center text-xs font-bold pb-1.5 min-h-[18px] text-rose-600';
+      }
+    };
+
+    // 4. КЛАВИАТУРА
+    window.toggleKeypad = function(boardId) {
+      const kp = document.getElementById(`keypad-${boardId}`);
+      if (!kp) return;
+      kp.classList.toggle('hidden');
+      resizeCanvas(boardId);
+    };
+
+    window.keypadPress = function(boardId, key) {
+      const input = document.getElementById(`bp-${boardId}-input`);
+      if (!input) return;
+
+      if (key === '⌫') {
+        input.value = input.value.slice(0, -1);
+      } else if (key === 'OK') {
+        window.checkBoardProblem(boardId);
+      } else {
+        input.value += key;
+      }
+      input.focus();
+    };
+
+    function buildKeypads() {
+      const keys = [
+        '1', '2', '3', '4', '5', '⌫',
+        '6', '7', '8', '9', '0', ', '
+      ];
+
+      for (let boardId = 0; boardId < 3; boardId++) {
+        const wrap = document.getElementById(`keypad-${boardId}`);
+        if (!wrap || wrap.children.length > 0) continue;
+
+        keys.forEach((key) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = key.trim() === '' ? ',' : key;
+
+          if (key === '⌫') {
+            btn.className = 'py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs active:scale-95';
+          } else if (key === ', ') {
+            btn.className = 'py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs active:scale-95';
+          } else {
+            btn.className = 'py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold text-xs active:scale-95';
+          }
+
+          btn.addEventListener('click', () => window.keypadPress(boardId, key));
+          wrap.appendChild(btn);
+        });
+
+        // Enter басканда текшерүү
+        const input = document.getElementById(`bp-${boardId}-input`);
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            window.checkBoardProblem(boardId);
+          }
+        });
+      }
+    }
+
+    // 5. CANVAS
+    window.setPen = function(boardId, color, isEraser) {
+      pens[boardId].color = color;
+      pens[boardId].eraser = isEraser;
+    };
+
+    window.clearCanvas = function(boardId) {
+      const c = canvases[boardId];
+      const ctx = contexts[boardId];
+      if (c && ctx) ctx.clearRect(0, 0, c.width, c.height);
+    };
+
+    function resizeCanvas(boardId) {
+      const c = canvases[boardId];
+      if (!c) return;
+      const rect = c.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const temp = document.createElement('canvas');
+      temp.width = c.width;
+      temp.height = c.height;
+      if (c.width > 0 && c.height > 0) {
+        temp.getContext('2d').drawImage(c, 0, 0);
+      }
+
+      c.width = rect.width;
+      c.height = rect.height;
+      contexts[boardId].drawImage(temp, 0, 0);
+    }
+
+    function initBoardCanvas(boardId) {
+      const c = document.getElementById(`canvas-${boardId}`);
+      const ctx = c.getContext('2d');
+      canvases[boardId] = c;
+      contexts[boardId] = ctx;
+
+      let drawing = false;
+      let lastX = 0, lastY = 0;
+
+      function getPos(e) {
+        const rect = c.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function start(e) {
+        drawing = true;
+        const pos = getPos(e);
+        lastX = pos.x;
+        lastY = pos.y;
+      }
+
+      function draw(e) {
+        if (!drawing) return;
+        e.preventDefault();
+        const pos = getPos(e);
+        ctx.beginPath();
+        ctx.moveTo(lastX, lastY);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        if (pens[boardId].eraser) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 18;
+        } else {
+          ctx.strokeStyle = pens[boardId].color;
+          ctx.lineWidth = 3.5;
+        }
+        ctx.stroke();
+        lastX = pos.x;
+        lastY = pos.y;
+      }
+
+      function stop() {
+        drawing = false;
+      }
+
+      c.addEventListener('mousedown', start);
+      c.addEventListener('mousemove', draw);
+      window.addEventListener('mouseup', stop);
+
+      c.addEventListener('touchstart', start, { passive: false });
+      c.addEventListener('touchmove', draw, { passive: false });
+      window.addEventListener('touchend', stop);
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      buildKeypads();
+      for (let i = 0; i < 3; i++) {
+        const sel = document.getElementById(`bp-${i}-select`);
+        sel.innerHTML = boardProblems[i].map((_, idx) => `<option value="${idx}">${idx + 1}</option>`).join('');
+        renderProblem(i);
+        initBoardCanvas(i);
+        resizeCanvas(i);
+      }
+
+      window.addEventListener('resize', () => {
+        for (let i = 0; i < 3; i++) resizeCanvas(i);
+      });
+    });
+  </script>
 
             <!-- 6. ОЮН (20 Easy Questions) -->
             <section id="tab-game" class="tab-section hidden fade-in max-w-4xl mx-auto">
