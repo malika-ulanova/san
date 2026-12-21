@@ -1831,20 +1831,21 @@
     }
 
     function escapeHtml(s) {
-      return String(s)
-        .replaceAll("&", "&")
-        .replaceAll("<", "<")
-        .replaceAll(">", ">")
-        .replaceAll('"', """);
-    }
+  return String(s)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
 
     function ensureTargets() {
       if (!cachedCountEl || !cachedCountEl.isConnected) {
         cachedCountEl =
           document.getElementById("submittedCount") ||
           document.querySelector("[data-qr-count]") ||
-          Array.from(document.querySelectorAll("*")).find(
-            (el) => el.children.length === 0 && /^\d+\s*жазуу$/.test((el.textContent || "").trim())
+          Array.from(document.querySelectorAll("*")).find
+            ((el) => el.children.length === 0 && /^\d+\s*жазуу$/.test((el.textContent || "").trim())
           ) ||
           null;
       }
