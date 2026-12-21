@@ -1,0 +1,1992 @@
+<!DOCTYPE html>
+<html lang="ky">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Сан удаалаштыгы — Интерактивдүү Сабак</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- QRCode.js CDN (with clean Canvas fallback) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            touch-action: manipulation;
+        }
+        ::-webkit-scrollbar { width: 7px; height: 7px; }
+        ::-webkit-scrollbar-track { background: #e2e8f0; }
+        ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .board-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            background-color: #ffffff;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in { animation: fadeIn 0.22s ease-out forwards; }
+        .chart-bar { transition: height 0.35s cubic-bezier(0.34, 1.56, 0.64, 1); }
+
+        @media print {
+            header, #rightSidebar, #toast, #quizModal, #resetModal, .no-print { display: none !important; }
+            main { overflow: visible !important; padding: 0 !important; background: #fff !important; }
+            body { overflow: visible !important; height: auto !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 h-screen flex flex-col overflow-hidden select-none">
+
+    <!-- ================= TOP HEADER ================= -->
+    <header class="bg-slate-900 text-white shadow-lg z-30 shrink-0">
+        <div class="flex items-center justify-between px-3 py-2 gap-2 overflow-x-auto no-scrollbar">
+            <!-- Brand -->
+            <div class="flex items-center gap-2 shrink-0 pr-3 border-r border-slate-700">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-black text-xl shadow">
+                    ∑
+                </div>
+                <div class="hidden sm:block leading-tight">
+                    <div class="font-bold text-sm tracking-tight">Сан удаалаштыгы</div>
+                    <div class="text-[11px] text-slate-400">7-Б • 12-жылдык стандарт</div>
+                </div>
+            </div>
+
+            <!-- Tabs (1-7) -->
+            <nav class="flex items-center gap-1.5 shrink-0" id="mainNav">
+                <button type="button" onclick="window.switchTab('attendance')" data-tab="attendance" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-blue-600 text-white shadow transition">
+                    <span>📋</span> 1. Жоктоо
+                </button>
+                <button type="button" onclick="window.switchTab('groups')" data-tab="groups" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>👥</span> 2. Подгруппа
+                </button>
+                <button type="button" onclick="window.switchTab('qrtest')" data-tab="qrtest" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>📱</span> 3. QR-Тест
+                </button>
+                <button type="button" onclick="window.switchTab('lesson')" data-tab="lesson" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>📘</span> 4. Жаңы тема
+                </button>
+                <button type="button" onclick="window.switchTab('boards')" data-tab="boards" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>🖍️</span> 5. 3-Доска
+                </button>
+                <button type="button" onclick="window.switchTab('game')" data-tab="game" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>🎮</span> 6. Оюн
+                </button>
+                <button type="button" onclick="window.switchTab('grades')" data-tab="grades" class="tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+                    <span>🏆</span> 7. Жыйынтык
+                </button>
+            </nav>
+
+            <!-- Right Controls -->
+            <div class="shrink-0 ml-auto flex items-center gap-1.5">
+                <button type="button" onclick="window.toggleSound()" id="soundToggleBtn" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow transition">
+                    <span id="soundIcon">🔊</span> <span id="soundLabel" class="hidden md:inline">Үн күйүк</span>
+                </button>
+                <button type="button" onclick="window.toggleSidebar()" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow transition">
+                    <span>⭐</span> <span class="hidden md:inline">Баллдар</span>
+                </button>
+                <button type="button" onclick="window.openResetModal()" title="Баштапкы абалга кайтаруу" class="px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs sm:text-sm flex items-center gap-1 shadow transition">
+                    <span>↺</span> <span class="hidden xl:inline">Тазалоо</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ================= MAIN WORKSPACE + RIGHT SIDEBAR ================= -->
+    <div class="flex flex-1 overflow-hidden relative">
+
+        <!-- MAIN CONTENT -->
+        <main class="flex-1 overflow-y-auto p-3 sm:p-5 bg-slate-100 select-text" id="mainContent">
+
+            <!-- 1. ЖОКТОО (Attendance) -->
+            <section id="tab-attendance" class="tab-section fade-in max-w-6xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Окуучуларды жоктоо</h1>
+                        <p class="text-slate-500 text-sm">7-Б классынын тизмесин киргизиңиз же чаптаңыз, окуучуну басып «Келди / Жок» деп белгилеңиз.</p>
+                    </div>
+                    <div class="flex items-center gap-2.5 shrink-0">
+                        <div class="bg-white px-4 py-2 rounded-2xl shadow-sm border border-slate-200 text-center min-w-[80px]">
+                            <div class="text-[11px] text-slate-500 font-bold">Бардыгы</div>
+                            <div class="text-2xl font-black text-slate-800" id="statTotal">0</div>
+                        </div>
+                        <div class="bg-emerald-50 px-4 py-2 rounded-2xl shadow-sm border border-emerald-200 text-center min-w-[80px]">
+                            <div class="text-[11px] text-emerald-700 font-bold">Келди</div>
+                            <div class="text-2xl font-black text-emerald-600" id="statPresent">0</div>
+                        </div>
+                        <div class="bg-rose-50 px-4 py-2 rounded-2xl shadow-sm border border-rose-200 text-center min-w-[80px]">
+                            <div class="text-[11px] text-rose-700 font-bold">Жок</div>
+                            <div class="text-2xl font-black text-rose-600" id="statAbsent">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                    <!-- Add / Paste Roster -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 flex flex-col gap-4">
+                        <h2 class="text-lg font-extrabold text-slate-800 flex items-center gap-2"><span>📝</span> Класстын тизмеси</h2>
+                        <div class="flex gap-2">
+                            <input type="text" id="newStudentInput" placeholder="Аты-жөнү..." onkeydown="if(event.key==='Enter')window.addSingleStudent()" class="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-semibold">
+                            <button type="button" onclick="window.addSingleStudent()" class="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition shrink-0">+ Кошуу</button>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-500 mb-1">Тизмени чаптаңыз же түзөтүңүз (ар бир окуучу жаңы сапта):</label>
+                            <textarea id="bulkStudentList" rows="8" class="w-full p-3 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm font-medium leading-relaxed"></textarea>
+                        </div>
+                        <button type="button" onclick="window.saveBulkList()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-sm shadow transition">💾 Тизмени сактоо</button>
+                    </div>
+
+                    <!-- Attendance Grid -->
+                    <div class="lg:col-span-2 bg-white rounded-3xl shadow-sm border border-slate-200 p-5">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <h2 class="text-lg font-extrabold text-slate-800">Окуучулар (басып белгилеңиз)</h2>
+                            <div class="flex gap-2">
+                                <button type="button" onclick="window.markAll(true)" class="px-3 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-800 font-bold text-xs">Баары келди</button>
+                                <button type="button" onclick="window.markAll(false)" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs">Баары жок</button>
+                            </div>
+                        </div>
+                        <div id="attendanceGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 2. ПОДГРУППА (3 Subgroups) -->
+            <section id="tab-groups" class="tab-section hidden fade-in max-w-6xl mx-auto">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">3 Подгруппага бөлүү</h1>
+                        <p class="text-slate-500 text-sm">«Келди» деп белгиленген окуучулар гана 3 командага кокустук менен тең бөлүнөт.</p>
+                    </div>
+                    <button type="button" onclick="window.shuffleGroups()" class="px-6 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold text-sm sm:text-base shadow-lg flex items-center gap-2 transition active:scale-95">
+                        <span>🔀</span> Кайра бөлүү (Аралаштыруу)
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-blue-50 border-2 border-blue-300 rounded-3xl p-5 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-blue-200">
+                            <input type="text" id="gName0" value="1-подгруппа" onchange="window.saveState()" class="bg-transparent font-extrabold text-lg text-blue-900 focus:outline-none focus:underline w-3/4">
+                            <span class="px-2.5 py-1 rounded-full bg-blue-200 text-blue-900 font-bold text-xs shrink-0" id="g1Count">0</span>
+                        </div>
+                        <ul id="g1List" class="space-y-2 flex-1"></ul>
+                    </div>
+                    <div class="bg-emerald-50 border-2 border-emerald-300 rounded-3xl p-5 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-emerald-200">
+                            <input type="text" id="gName1" value="2-подгруппа" onchange="window.saveState()" class="bg-transparent font-extrabold text-lg text-emerald-900 focus:outline-none focus:underline w-3/4">
+                            <span class="px-2.5 py-1 rounded-full bg-emerald-200 text-emerald-900 font-bold text-xs shrink-0" id="g2Count">0</span>
+                        </div>
+                        <ul id="g2List" class="space-y-2 flex-1"></ul>
+                    </div>
+                    <div class="bg-purple-50 border-2 border-purple-300 rounded-3xl p-5 shadow-sm flex flex-col">
+                        <div class="flex items-center justify-between mb-4 pb-3 border-b border-purple-200">
+                            <input type="text" id="gName2" value="3-подгруппа" onchange="window.saveState()" class="bg-transparent font-extrabold text-lg text-purple-900 focus:outline-none focus:underline w-3/4">
+                            <span class="px-2.5 py-1 rounded-full bg-purple-200 text-purple-900 font-bold text-xs shrink-0" id="g3Count">0</span>
+                        </div>
+                        <ul id="g3List" class="space-y-2 flex-1"></ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. QR-ТЕСТ & ДИАГРАММА -->
+            <section id="tab-qrtest" class="tab-section hidden fade-in max-w-6xl mx-auto">
+                <div class="mb-5">
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Барабарсыздыктар боюнча QR-Тест & Диаграмма</h1>
+                    <p class="text-slate-500 text-sm">Өз шилтемеңизди (Google Forms/Quizizz) коюңуз же офлайн QR-текстти колдонуңуз; диаграмманы түз эфирде башкарыңыз.</p>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                    <!-- QR Panel -->
+                    <div class="lg:col-span-4 bg-white rounded-3xl shadow-sm border border-slate-200 p-5 flex flex-col items-center text-center">
+                        <div class="w-full grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-4">
+                            <button type="button" id="qrModeOnlineBtn" onclick="window.setQrMode('online')" class="py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow transition">🌐 Онлайн шилтеме</button>
+                            <button type="button" id="qrModeOfflineBtn" onclick="window.setQrMode('offline')" class="py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition">📄 Офлайн QR-текст</button>
+                        </div>
+
+                        <div class="p-3 bg-white border-4 border-slate-900 rounded-2xl shadow-md mb-3 flex items-center justify-center min-h-[216px] min-w-[216px]">
+                            <div id="qrCodeBox" class="flex items-center justify-center"></div>
+                        </div>
+
+                        <div id="qrOnlineControls" class="w-full mb-3 text-left">
+                            <label class="block text-[11px] font-bold text-slate-500 mb-1">Google Forms / Quizizz шилтемеси:</label>
+                            <div class="flex gap-1.5">
+                                <input type="text" id="qrUrlInput" value="https://forms.gle/" oninput="window.updateQrCode()" placeholder="https://..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <button type="button" onclick="window.copyQrLink()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs shrink-0">📋</button>
+                            </div>
+                        </div>
+
+                        <div id="qrOfflineNotice" class="hidden w-full mb-3 p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-semibold text-left">
+                            ✅ QR-коддун ичинде 5 суроодон турган «Барабарсыздыктар» тести текст түрүндө салынды. Телефондон сканерлегенде дароо көрүнөт.
+                        </div>
+
+                        <div class="w-full grid grid-cols-2 gap-2">
+                            <button type="button" onclick="window.openQuizModal()" class="py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow transition active:scale-95">📝 Тест тапшыруу</button>
+                            <button type="button" onclick="window.simulateRandomResponses()" class="py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs transition">🎲 +5 мисал жооп</button>
+                        </div>
+                    </div>
+
+                    <!-- Chart + Student Log -->
+                    <div class="lg:col-span-8 flex flex-col gap-4">
+                        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-5 flex flex-col">
+                            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                                <div>
+                                    <h2 class="text-xl font-extrabold text-slate-800">Мамычалуу диаграмма</h2>
+                                    <p class="text-xs text-slate-500 font-semibold" id="quizTotalText">Жалпы жооптор: 0</p>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <button type="button" id="chartModeScoresBtn" onclick="window.setChartMode('scores')" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">Баллдар (0–5)</button>
+                                    <button type="button" id="chartModeOptionsBtn" onclick="window.setChartMode('options')" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold">Варианттар (A–D)</button>
+                                    <button type="button" onclick="window.resetQuizChart()" class="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-600 hover:bg-rose-100 text-xs font-bold">🗑️ Тазалоо</button>
+                                </div>
+                            </div>
+
+                            <div class="min-h-[240px] flex items-end justify-around gap-3 pt-8 pb-2 px-2 bg-slate-50 rounded-2xl border border-slate-200" id="barChartContainer"></div>
+                            <p class="text-[11px] text-slate-400 text-center mt-2">Ар бир мамычанын астындагы <strong>+ / -</strong> баскычтарын басып кол менен да өзгөртүүгө болот.</p>
+                        </div>
+
+                        <!-- Student Result Log -->
+                        <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-sm font-extrabold text-slate-800">Тапшырган окуучулардын тизмеси</h3>
+                                <span class="text-xs font-bold text-slate-400" id="quizLogCount">0 жазуу</span>
+                            </div>
+                            <div id="quizResultLog" class="max-h-36 overflow-y-auto divide-y divide-slate-100 text-xs">
+                            <div class="py-3 text-center text-slate-400">Азырынча тест тапшырыла элек.</div>
+                        </div>
+                    </div>
+
+                    <!-- Optional Firebase Realtime Sync (Safe Fallback) -->
+                    <div class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                            <div>
+                                <h3 class="text-sm font-extrabold text-slate-800">☁️ Firebase Realtime Sync (кошумча)</h3>
+                                <p class="text-[11px] text-slate-500">Ката чыкса да тиркеме токтобойт; localStorage аркылуу иштей берет.</p>
+                            </div>
+                            <span id="fbStatusBadge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-600">Офлайн (localStorage)</span>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                            <input type="text" id="fbUrlInput" placeholder="https://...-rtdb.firebaseio.com" class="sm:col-span-2 px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <input type="text" id="fbRoomInput" value="7b-barabarsyzdyk" placeholder="Бөлмө коду" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 mt-2.5">
+                            <button type="button" onclick="window.connectFirebaseSync()" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow">Туташтыруу & Окуу</button>
+                            <button type="button" onclick="window.disconnectFirebaseSync()" class="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">Өчүрүү</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 4. ЖАҢЫ ТЕМА (Plain Kyrgyz, No Progressions, No Fibonacci) -->
+            <section id="tab-lesson" class="tab-section hidden fade-in max-w-5xl mx-auto">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-indigo-100 text-indigo-800 font-bold text-xs">12-жылдык мамлекеттик стандарт • Жалпак тил</span>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mt-1">Тема: Сан удаалаштыгы</h1>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="window.showLessonSlide(1)" data-slide="1" class="lesson-nav px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white">1. Эреже</button>
+                        <button type="button" onclick="window.showLessonSlide(2)" data-slide="2" class="lesson-nav px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-300 text-slate-700">2. Мисалдар</button>
+                        <button type="button" onclick="window.showLessonSlide(3)" data-slide="3" class="lesson-nav px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-300 text-slate-700">3. Түшүндүрүү</button>
+                    </div>
+                </div>
+
+                <!-- Slide 1 -->
+                <div id="lesson-slide-1" class="lesson-slide bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 text-center">
+                    <h2 class="text-2xl font-extrabold text-slate-800 mb-3">Сан удаалаштыгы деген эмне?</h2>
+                    <p class="text-base sm:text-lg text-slate-600 max-w-3xl mx-auto mb-5">
+                        <strong>Сан удаалаштыгы</strong> — бул бир эрежеге баш ийип, биринин артынан бири тизилген сандар. Ар бир сандын өзүнүн катар номери бар: 1-сан, 2-сан, 3-сан жана ушундай уланат.
+                    </p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 max-w-3xl mx-auto mb-6 text-left">
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="font-extrabold text-slate-800 text-sm mb-1">1. Эреже баарынан маанилүү</div>
+                            <p class="text-xs text-slate-600">Сандар кокусунан эмес, белгилүү бир ойдун же шарттын негизинде тизилет.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="font-extrabold text-slate-800 text-sm mb-1">2. Ар бир сандын орду бар</div>
+                            <p class="text-xs text-slate-600">«3-мүчө» дегенде катарынан үчүнчү турган сан түшүнүлөт.</p>
+                        </div>
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                            <div class="font-extrabold text-slate-800 text-sm mb-1">3. Чектүү жана чексиз</div>
+                            <p class="text-xs text-slate-600">Катар белгилүү жерде токтошу мүмкүн (1..30 күндөр) же бүтпөй уланат.</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-3 mb-6">
+                        <div class="px-5 py-3 rounded-2xl bg-blue-50 border-2 border-blue-200 text-xl font-extrabold text-blue-800">1-сан</div>
+                        <div class="px-5 py-3 rounded-2xl bg-blue-50 border-2 border-blue-200 text-xl font-extrabold text-blue-800">2-сан</div>
+                        <div class="px-5 py-3 rounded-2xl bg-blue-50 border-2 border-blue-200 text-xl font-extrabold text-blue-800">3-сан</div>
+                        <div class="px-5 py-3 rounded-2xl bg-slate-50 border-2 border-slate-200 text-xl font-extrabold text-slate-400">...</div>
+                        <div class="px-5 py-3 rounded-2xl bg-indigo-100 border-2 border-indigo-400 text-xl font-extrabold text-indigo-900">n-сан</div>
+                    </div>
+                    <div class="flex flex-wrap justify-center gap-3">
+                        <button type="button" onclick="document.getElementById('defReveal').classList.toggle('hidden'); window.playClick();" class="px-5 py-2.5 rounded-2xl bg-slate-900 text-white font-bold text-sm shadow hover:bg-slate-800 transition">💡 Мисалды көрсөтүү</button>
+                        <button type="button" onclick="window.speakRule()" class="px-5 py-2.5 rounded-2xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 font-bold text-sm transition flex items-center gap-1.5"><span>🔊</span> Үн менен окутуу</button>
+                    </div>
+                    <div id="defReveal" class="hidden mt-6 p-5 rounded-2xl bg-emerald-50 border border-emerald-200 max-w-xl mx-auto">
+                        <div class="text-sm font-bold text-emerald-900 mb-1">Жөнөкөй мисал: саноо катары</div>
+                        <div class="text-2xl font-black text-emerald-700 tracking-widest">1, 2, 3, 4, 5, ...</div>
+                        <div class="text-xs text-emerald-800 mt-2">Ар бир кийинки сан катар боюнча уланып кете берет.</div>
+                    </div>
+                </div>
+
+                <!-- Slide 2 -->
+                <div id="lesson-slide-2" class="lesson-slide hidden grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-t-8 border-blue-500 flex flex-col">
+                        <h3 class="text-xl font-extrabold text-blue-800 mb-2">Жуп сандар</h3>
+                        <p class="text-sm text-slate-600 mb-4">2ге бөлүнгөн сандар катары менен тизилип турат.</p>
+                        <div class="bg-blue-50 p-4 rounded-2xl text-center mb-4">
+                            <div class="text-2xl font-black text-blue-700">2, 4, 6, 8, 10, ...</div>
+                            <div class="text-xs font-bold text-blue-600 mt-1">Эреже: жуп сандар</div>
+                        </div>
+                        <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden'); window.playClick();" class="mt-auto py-2 rounded-xl bg-blue-100 text-blue-800 font-bold text-xs">Кийинки сан кайсы?</button>
+                        <div class="hidden mt-2 text-center font-extrabold text-emerald-600 text-base">Жообу: 12</div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-t-8 border-emerald-500 flex flex-col">
+                        <h3 class="text-xl font-extrabold text-emerald-800 mb-2">Квадрат сандар</h3>
+                        <p class="text-sm text-slate-600 mb-4">Ар бир сан өзүнүн катар номерин өзүнө көбөйткөндөн чыгат.</p>
+                        <div class="bg-emerald-50 p-4 rounded-2xl text-center mb-4">
+                            <div class="text-2xl font-black text-emerald-700">1, 4, 9, 16, 25, ...</div>
+                            <div class="text-xs font-bold text-emerald-600 mt-1">1², 2², 3², 4², 5²</div>
+                        </div>
+                        <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden'); window.playClick();" class="mt-auto py-2 rounded-xl bg-emerald-100 text-emerald-800 font-bold text-xs">Кийинки сан кайсы?</button>
+                        <div class="hidden mt-2 text-center font-extrabold text-emerald-600 text-base">Жообу: 36 (6²)</div>
+                    </div>
+
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border-t-8 border-purple-500 flex flex-col">
+                        <h3 class="text-xl font-extrabold text-purple-800 mb-2">Тескери саноо</h3>
+                        <p class="text-sm text-slate-600 mb-4">Сандар жогорудан төмөн карай азайып барат.</p>
+                        <div class="bg-purple-50 p-4 rounded-2xl text-center mb-4">
+                            <div class="text-2xl font-black text-purple-700">20, 18, 16, 14, ...</div>
+                            <div class="text-xs font-bold text-purple-600 mt-1">Чектүү же башталыш катар</div>
+                        </div>
+                        <button type="button" onclick="this.nextElementSibling.classList.toggle('hidden'); window.playClick();" class="mt-auto py-2 rounded-xl bg-purple-100 text-purple-800 font-bold text-xs">Кийинки сан кайсы?</button>
+                        <div class="hidden mt-2 text-center font-extrabold text-emerald-600 text-base">Жообу: 12</div>
+                    </div>
+                </div>
+
+                <!-- Slide 3 -->
+                <div id="lesson-slide-3" class="lesson-slide hidden grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center">
+                        <div class="text-5xl mb-3">✍️</div>
+                        <h3 class="text-lg font-extrabold text-slate-800 mb-2">1-кадам: 3–4 сан жазыңыз</h3>
+                        <p class="text-sm text-slate-600">Доскага бир нече санды катарынан коюп, «кийинки сан эмне болот?» деп сураңыз.</p>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center">
+                        <div class="text-5xl mb-3">🔎</div>
+                        <h3 class="text-lg font-extrabold text-slate-800 mb-2">2-кадам: эрежесин айттырыңыз</h3>
+                        <p class="text-sm text-slate-600">«Бул санды кантип таптыңар?» деп катардын жалпы шартын сөз менен түшүндүрүңүз.</p>
+                    </div>
+                    <div class="bg-white rounded-3xl p-6 shadow-sm border border-slate-200 text-center">
+                        <div class="text-5xl mb-3">🎯</div>
+                        <h3 class="text-lg font-extrabold text-slate-800 mb-2">3-кадам: алыскы орунду текшериңиз</h3>
+                        <p class="text-sm text-slate-600">Ошол эле эрежени 10- же 100-орундагы санга колдонуп, жыйынтыгын салыштырыңыз.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 5. 3-ДОСКА (Easy Tasks + Canvas) -->
+            <section id="tab-boards" class="tab-section hidden fade-in h-full flex flex-col">
+                <div class="flex flex-wrap items-center justify-between gap-3 mb-3 shrink-0">
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-800">3 Подгруппа бир убакытта (Смарт-доска)</h1>
+                        <p class="text-xs text-slate-500">Жеңил эсептерди 3 команда бир учурда доскага чийип чыгарат.</p>
+                    </div>
+                    <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-2xl shadow">
+                        <span>⏱️</span>
+                        <span id="boardTimerDisplay" class="font-black text-xl w-14 text-center">01:00</span>
+                        <button type="button" onclick="window.startBoardTimer()" class="px-3 py-1 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">Баштоо</button>
+                        <button type="button" onclick="window.resetBoardTimer()" class="px-3 py-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-xs">Кайра</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 flex-1 min-h-[480px]">
+                    <!-- Board 0 -->
+                    <div class="bg-white border-2 border-blue-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+                        <div class="bg-blue-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+                            <span class="font-extrabold text-sm">1-подгруппа</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="window.prevBoardProblem(0)" class="text-xs bg-blue-700 hover:bg-blue-500 px-2 py-1 rounded-lg font-bold">←</button>
+                                <select id="bp-0-select" onchange="window.selectBoardProblem(0, this.value)" class="text-xs bg-blue-800 text-white px-1.5 py-1 rounded-lg font-bold border border-blue-400"></select>
+                                <button type="button" onclick="window.nextBoardProblem(0)" class="text-xs bg-blue-500 hover:bg-blue-400 px-2 py-1 rounded-lg font-bold">→</button>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-blue-50 border-b border-blue-100 text-center">
+                            <div class="flex items-center justify-between text-[11px] text-blue-700 font-bold mb-0.5">
+                                <span id="bp-0-num">Эсеп 1 / 15</span>
+                                <button type="button" onclick="window.toggleBoardAnswer(0)" class="underline hover:text-blue-900">Жообун көрсөт</button>
+                            </div>
+                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-0-text">5, 10, 15, __, __</div>
+                        </div>
+                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="window.setPen(0, '#2563eb', false)" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(0, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(0, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(0, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+                            </div>
+                            <button type="button" onclick="window.clearCanvas(0)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+                        </div>
+                        <div class="relative flex-1 min-h-[200px]">
+                            <canvas id="canvas-0" class="board-canvas w-full h-full block"></canvas>
+                        </div>
+                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
+                            <input type="text" id="bp-0-input" placeholder="Мисалы: 20, 25" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+                            <button type="button" onclick="window.checkBoardProblem(0)" class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs">Текшерүү</button>
+                        </div>
+                        <div id="bp-0-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+                    </div>
+
+                    <!-- Board 1 -->
+                    <div class="bg-white border-2 border-emerald-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+                        <div class="bg-emerald-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+                            <span class="font-extrabold text-sm">2-подгруппа</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="window.prevBoardProblem(1)" class="text-xs bg-emerald-700 hover:bg-emerald-500 px-2 py-1 rounded-lg font-bold">←</button>
+                                <select id="bp-1-select" onchange="window.selectBoardProblem(1, this.value)" class="text-xs bg-emerald-800 text-white px-1.5 py-1 rounded-lg font-bold border border-emerald-400"></select>
+                                <button type="button" onclick="window.nextBoardProblem(1)" class="text-xs bg-emerald-500 hover:bg-emerald-400 px-2 py-1 rounded-lg font-bold">→</button>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-emerald-50 border-b border-emerald-100 text-center">
+                            <div class="flex items-center justify-between text-[11px] text-emerald-700 font-bold mb-0.5">
+                                <span id="bp-1-num">Эсеп 1 / 15</span>
+                                <button type="button" onclick="window.toggleBoardAnswer(1)" class="underline hover:text-emerald-900">Жообун көрсөт</button>
+                            </div>
+                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-1-text">1, 4, __, 16, 25</div>
+                        </div>
+                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="window.setPen(1, '#059669', false)" class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(1, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(1, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(1, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+                            </div>
+                            <button type="button" onclick="window.clearCanvas(1)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+                        </div>
+                        <div class="relative flex-1 min-h-[200px]">
+                            <canvas id="canvas-1" class="board-canvas w-full h-full block"></canvas>
+                        </div>
+                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
+                            <input type="text" id="bp-1-input" placeholder="Жооп" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+                            <button type="button" onclick="window.checkBoardProblem(1)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs">Текшерүү</button>
+                        </div>
+                        <div id="bp-1-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+                    </div>
+
+                    <!-- Board 2 -->
+                    <div class="bg-white border-2 border-purple-400 rounded-2xl shadow-sm flex flex-col overflow-hidden">
+                        <div class="bg-purple-600 text-white px-3 py-2 flex items-center justify-between gap-1">
+                            <span class="font-extrabold text-sm">3-подгруппа</span>
+                            <div class="flex items-center gap-1">
+                                <button type="button" onclick="window.prevBoardProblem(2)" class="text-xs bg-purple-700 hover:bg-purple-500 px-2 py-1 rounded-lg font-bold">←</button>
+                                <select id="bp-2-select" onchange="window.selectBoardProblem(2, this.value)" class="text-xs bg-purple-800 text-white px-1.5 py-1 rounded-lg font-bold border border-purple-400"></select>
+                                <button type="button" onclick="window.nextBoardProblem(2)" class="text-xs bg-purple-500 hover:bg-purple-400 px-2 py-1 rounded-lg font-bold">→</button>
+                            </div>
+                        </div>
+                        <div class="p-2.5 bg-purple-50 border-b border-purple-100 text-center">
+                            <div class="flex items-center justify-between text-[11px] text-purple-700 font-bold mb-0.5">
+                                <span id="bp-2-num">Эсеп 1 / 15</span>
+                                <button type="button" onclick="window.toggleBoardAnswer(2)" class="underline hover:text-purple-900">Жообун көрсөт</button>
+                            </div>
+                            <div class="text-base sm:text-lg font-black text-slate-900" id="bp-2-text">30, 27, 24, __, __</div>
+                        </div>
+                        <div class="px-2 py-1.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-1">
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" onclick="window.setPen(2, '#7c3aed', false)" class="w-6 h-6 rounded-full bg-purple-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(2, '#dc2626', false)" class="w-6 h-6 rounded-full bg-red-600 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(2, '#0f172a', false)" class="w-6 h-6 rounded-full bg-slate-900 border-2 border-white shadow"></button>
+                                <button type="button" onclick="window.setPen(2, '#ffffff', true)" class="px-2 py-0.5 rounded bg-slate-200 hover:bg-slate-300 text-[11px] font-bold">Өчүргүч</button>
+                            </div>
+                            <button type="button" onclick="window.clearCanvas(2)" class="px-2 py-0.5 rounded bg-rose-100 hover:bg-rose-200 text-rose-700 text-[11px] font-bold">Тазалоо</button>
+                        </div>
+                        <div class="relative flex-1 min-h-[200px]">
+                            <canvas id="canvas-2" class="board-canvas w-full h-full block"></canvas>
+                        </div>
+                        <div class="p-2 bg-slate-50 border-t border-slate-200 flex gap-2">
+                            <input type="text" id="bp-2-input" placeholder="Мисалы: 21, 18" class="flex-1 px-2 py-2 rounded-xl border border-slate-300 font-bold text-center text-sm">
+                            <button type="button" onclick="window.checkBoardProblem(2)" class="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs">Текшерүү</button>
+                        </div>
+                        <div id="bp-2-feedback" class="text-center text-xs font-bold pb-1.5 min-h-[18px]"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 6. ОЮН (20 Easy Questions) -->
+            <section id="tab-game" class="tab-section hidden fade-in max-w-4xl mx-auto">
+                <div class="bg-white rounded-3xl shadow-lg border border-slate-200 p-6 sm:p-8 text-center">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <div class="flex items-center gap-2">
+                            <span class="px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 font-bold text-sm" id="gameCounterBadge">🎮 Суроо 1 / 20</span>
+                            <span class="px-3 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-xs" id="gameScoreBadge">Упай: 0</span>
+                        </div>
+                        <div class="flex items-center gap-2 bg-slate-900 text-white px-4 py-1.5 rounded-full font-extrabold text-lg">
+                            <span>⏱️</span> <span id="gameTimer">15</span> сек
+                        </div>
+                    </div>
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-5">
+                        <div id="gameProgressBar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 5%"></div>
+                    </div>
+
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-800 mb-2">«Кийинки санды тап!»</h2>
+                    <p class="text-slate-500 text-sm mb-6">Жеңил катардын эрежесин таап, туура жоопту басыңыз.</p>
+
+                    <div class="bg-gradient-to-r from-blue-50 via-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-3xl py-8 px-4 mb-6">
+                        <div class="text-3xl sm:text-5xl font-black text-indigo-900 tracking-wider" id="gameSequence">2, 4, 6, 8, ?</div>
+                    </div>
+
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6" id="gameOptions"></div>
+                    <div id="gameFeedback" class="min-h-[36px] text-xl font-extrabold mb-5"></div>
+
+                    <div class="pt-5 border-t border-slate-200 flex flex-wrap items-center justify-center gap-2">
+                        <select id="gameStudentSelect" class="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold bg-white">
+                            <option value="">Окуучу тандаңыз...</option>
+                        </select>
+                        <button type="button" onclick="window.awardGameStudent()" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shadow">Окуучуга +1</button>
+                        <button type="button" onclick="window.addGroupBonus(0, 1)" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow">1-гр (+1)</button>
+                        <button type="button" onclick="window.addGroupBonus(1, 1)" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow">2-гр (+1)</button>
+                        <button type="button" onclick="window.addGroupBonus(2, 1)" class="px-3.5 py-2 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-xs shadow">3-гр (+1)</button>
+                        <button type="button" onclick="window.prevGameRound()" class="px-3.5 py-2.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-xs">← Мурунку</button>
+                        <button type="button" onclick="window.nextGameRound()" class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow">Кийинки суроо →</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 7. ЖЫЙЫНТЫК & БАА -->
+            <section id="tab-grades" class="tab-section hidden fade-in max-w-6xl mx-auto">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+                    <div>
+                        <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-800">Сабактын жыйынтыгы & Баа коюу</h1>
+                        <p class="text-slate-500 text-sm">Баллга жараша 5/4/3/2 автоматтык коюлат (кол менен да өзгөртүүгө болот).</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="window.exportGradesCSV()" class="no-print px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm shadow">📥 CSV экспорт</button>
+                        <button type="button" onclick="window.print()" class="no-print px-4 py-2.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs sm:text-sm shadow">🖨️ Басып чыгаруу</button>
+                        <div class="bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 px-4 py-2 rounded-2xl shadow-md font-extrabold flex items-center gap-2">
+                            <span class="text-2xl">🏆</span>
+                            <div>
+                                <div class="text-[10px] uppercase tracking-wider opacity-80">Жеңүүчү команда</div>
+                                <div class="text-sm sm:text-base" id="winnerGroupText">1-подгруппа</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 mb-5 flex flex-wrap items-center gap-4 text-sm">
+                    <span class="font-bold text-slate-700">Критерийлер:</span>
+                    <label class="flex items-center gap-1.5 font-bold text-emerald-700">«5» = <input type="number" id="thresh5" value="5" min="1" onchange="window.renderGradesTable()" class="w-14 px-2 py-1 border rounded-lg text-center"> +</label>
+                    <label class="flex items-center gap-1.5 font-bold text-blue-700">«4» = <input type="number" id="thresh4" value="3" min="1" onchange="window.renderGradesTable()" class="w-14 px-2 py-1 border rounded-lg text-center"> +</label>
+                    <label class="flex items-center gap-1.5 font-bold text-amber-700">«3» = <input type="number" id="thresh3" value="1" min="0" onchange="window.renderGradesTable()" class="w-14 px-2 py-1 border rounded-lg text-center"> +</label>
+                </div>
+
+                <div class="bg-white rounded-3xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-900 text-white text-sm">
+                                    <th class="p-4">#</th>
+                                    <th class="p-4">Окуучунун аты-жөнү</th>
+                                    <th class="p-4">Подгруппа</th>
+                                    <th class="p-4 text-center">Баллы</th>
+                                    <th class="p-4 text-center">Баасы</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gradesTableBody" class="divide-y divide-slate-200"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- ================= PERSISTENT RIGHT SIDEBAR (POINTS) ================= -->
+        <aside id="rightSidebar" class="w-72 sm:w-80 bg-white border-l border-slate-200 shadow-xl flex flex-col shrink-0 z-20">
+            <div class="p-3 bg-slate-900 text-white flex items-center justify-between">
+                <div class="font-bold text-sm flex items-center gap-1.5"><span>⭐</span> Түз эфирде баалоо</div>
+                <button type="button" onclick="window.toggleSidebar()" class="text-slate-400 hover:text-white text-lg font-bold px-2">✕</button>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 p-2 bg-slate-100 border-b border-slate-200 text-center">
+                <div class="bg-blue-100 rounded-xl py-1.5"><div class="text-[10px] font-bold text-blue-800">1-гр</div><div class="text-base font-black text-blue-700" id="sideG1">0</div></div>
+                <div class="bg-emerald-100 rounded-xl py-1.5"><div class="text-[10px] font-bold text-emerald-800">2-гр</div><div class="text-base font-black text-emerald-700" id="sideG2">0</div></div>
+                <div class="bg-purple-100 rounded-xl py-1.5"><div class="text-[10px] font-bold text-purple-800">3-гр</div><div class="text-base font-black text-purple-700" id="sideG3">0</div></div>
+            </div>
+            <div id="sidebarStudentsList" class="flex-1 overflow-y-auto p-2 space-y-2"></div>
+        </aside>
+    </div>
+
+    <!-- ================= STUDENT QUIZ MODAL ================= -->
+    <div id="quizModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="bg-blue-600 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-lg font-extrabold">Барабарсыздыктар боюнча тест</h3>
+                <button type="button" onclick="window.closeQuizModal()" class="text-white/80 hover:text-white text-2xl font-bold">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4 flex-1">
+                <div>
+                    <label class="block text-xs font-bold text-slate-600 mb-1">Окуучунун аты-жөнү:</label>
+                    <input type="text" id="quizStudentName" placeholder="Мисалы: Асанбаев Бекзат" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div id="quizQuestionsContainer" class="space-y-3"></div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-200 flex justify-end gap-3">
+                <button type="button" onclick="window.closeQuizModal()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-sm">Жабуу</button>
+                <button type="button" onclick="window.submitQuiz()" class="px-6 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow">Жөнөтүү ✓</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reset Confirmation Modal (no confirm()) -->
+    <div id="resetModal" class="hidden fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 text-center">
+            <div class="text-4xl mb-2">⚠️</div>
+            <h3 class="text-lg font-extrabold text-slate-800 mb-1">Бардык маалыматты тазалоо?</h3>
+            <p class="text-xs text-slate-500 mb-5">Баллдар, подгруппалар жана тест жыйынтыктары баштапкы абалга кайтарылат.</p>
+            <div class="flex gap-2 justify-center">
+                <button type="button" onclick="window.closeResetModal()" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-bold text-xs">Жок, калтыруу</button>
+                <button type="button" onclick="window.confirmResetAll()" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs shadow">Ооба, тазалоо</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-2xl font-bold text-sm z-50"></div>
+
+    <!-- ================= VANILLA JS ================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'san_udaalashtygy_7b_v3';
+            const defaultStudents = [
+                'Асанбаев Бекзат', 'Токтосунова Айпери', 'Сатыбалдиев Эмир',
+                'Кадырова Алина', 'Жумабеков Нурлан', 'Бакытова Мээрим',
+                'Осмонов Дастан', 'Исакова Бермет', 'Алиев Тимур',
+                'Келдибекова Салтанат', 'Муратов Арген', 'Эргешова Асел'
+            ];
+
+            function makeDefaultState() {
+                return {
+                    students: defaultStudents.map((name, i) => ({
+                        id: i + 1, name, present: true, points: 0, group: i % 3, manualGrade: null
+                    })),
+                    groupBonus: [0, 0, 0],
+                    groupNames: ['1-подгруппа', '2-подгруппа', '3-подгруппа'],
+                    quizScores: [0, 0, 0, 0, 0, 0],
+                    quizOptions: [0, 0, 0, 0],
+                    quizLog: [],
+                    qrUrl: 'https://forms.gle/',
+                    fbUrl: '',
+                    fbRoom: '7b-barabarsyzdyk'
+                };
+            }
+
+            let state = makeDefaultState();
+            let fbPollTimer = null;
+
+            const quizQuestions = [
+                { q: '1) 2x + 3 > 7 барабарсыздыгын чыгарыңыз:', options: ['x > 2', 'x < 2', 'x > 5', 'x ≥ 2'], correct: 0 },
+                { q: '2) -x ≤ 5 барабарсыздыгына туура келген жооп:', options: ['x ≤ -5', 'x ≥ -5', 'x ≥ 5', 'x < 5'], correct: 1 },
+                { q: '3) x - 4 < 10:', options: ['x < 6', 'x > 14', 'x < 14', 'x ≤ 6'], correct: 2 },
+                { q: '4) 3x ≥ 12:', options: ['x ≥ 4', 'x ≤ 4', 'x > 9', 'x ≥ 36'], correct: 0 },
+                { q: '5) x + 8 > 3:', options: ['x > 11', 'x < -5', 'x > 5', 'x > -5'], correct: 3 }
+            ];
+
+            // 15 EASY sequence problems per subgroup (45 total, no progressions, no Fibonacci)
+            const boardProblems = [
+                [
+                    { text: '5, 10, 15, __, __', answers: ['20, 25', '20,25'] },
+                    { text: '2, 4, 6, __, __', answers: ['8, 10', '8,10'] },
+                    { text: '1, 2, 3, __, __', answers: ['4, 5', '4,5'] },
+                    { text: '10, 20, 30, __, __', answers: ['40, 50', '40,50'] },
+                    { text: '100, 90, 80, __, __', answers: ['70, 60', '70,60'] },
+                    { text: '1, 4, 9, 16, __', answers: ['25'] },
+                    { text: '3, 6, 9, 12, __', answers: ['15'] },
+                    { text: '50, 45, 40, __, __', answers: ['35, 30', '35,30'] },
+                    { text: '7, 14, 21, __, __', answers: ['28, 35', '28,35'] },
+                    { text: '11, 12, 13, 14, __', answers: ['15'] },
+                    { text: '20, 19, 18, __, __', answers: ['17, 16', '17,16'] },
+                    { text: '4, 8, 12, __, __', answers: ['16, 20', '16,20'] },
+                    { text: '25, 50, 75, __', answers: ['100'] },
+                    { text: '60, 50, 40, __, __', answers: ['30, 20', '30,20'] },
+                    { text: '15, 20, 25, __, __', answers: ['30, 35', '30,35'] }
+                ],
+                [
+                    { text: '1, 4, __, 16, 25', answers: ['9'] },
+                    { text: '4, 9, __, 25, 36', answers: ['16'] },
+                    { text: '10, 20, __, 40, 50', answers: ['30'] },
+                    { text: '2, 4, __, 8, 10', answers: ['6'] },
+                    { text: '5, 10, __, 20, 25', answers: ['15'] },
+                    { text: '3, 6, __, 12, 15', answers: ['9'] },
+                    { text: '100, __, 80, 70, 60', answers: ['90'] },
+                    { text: '1, 2, __, 4, 5', answers: ['3'] },
+                    { text: '9, 16, __, 36, 49', answers: ['25'] },
+                    { text: '30, 25, __, 15, 10', answers: ['20'] },
+                    { text: '8, 16, __, 32, 40', answers: ['24'] },
+                    { text: '12, 14, __, 18, 20', answers: ['16'] },
+                    { text: '50, 40, __, 20, 10', answers: ['30'] },
+                    { text: '6, 12, __, 24, 30', answers: ['18'] },
+                    { text: '45, 40, __, 30, 25', answers: ['35'] }
+                ],
+                [
+                    { text: '30, 27, 24, __, __', answers: ['21, 18', '21,18'] },
+                    { text: '20, 18, 16, __, __', answers: ['14, 12', '14,12'] },
+                    { text: '10, 9, 8, __, __', answers: ['7, 6', '7,6'] },
+                    { text: '100, 95, 90, __, __', answers: ['85, 80', '85,80'] },
+                    { text: '16, 25, 36, __', answers: ['49'] },
+                    { text: '12, 15, 18, __, __', answers: ['21, 24', '21,24'] },
+                    { text: '80, 70, 60, __, __', answers: ['50, 40', '50,40'] },
+                    { text: '9, 18, 27, __', answers: ['36'] },
+                    { text: '40, 38, 36, __, __', answers: ['34, 32', '34,32'] },
+                    { text: '1, 9, 16, 25, __', answers: ['36'] },
+                    { text: '70, 65, 60, __, __', answers: ['55, 50', '55,50'] },
+                    { text: '14, 21, 28, __', answers: ['35'] },
+                    { text: '50, 48, 46, __, __', answers: ['44, 42', '44,42'] },
+                    { text: '20, 25, 30, __, __', answers: ['35, 40', '35,40'] },
+                    { text: '90, 80, 70, __, __', answers: ['60, 50', '60,50'] }
+                ]
+            ];
+            let boardProblemIdx = [0, 0, 0];
+
+            // EXACTLY 20 EASY game questions (no progressions, no Fibonacci)
+            const gameRounds = [
+                { seq: '2, 4, 6, 8, ?', options: [9, 10, 12, 14], ans: 10 },
+                { seq: '1, 2, 3, 4, ?', options: [5, 6, 7, 8], ans: 5 },
+                { seq: '10, 9, 8, 7, ?', options: [5, 6, 7, 8], ans: 6 },
+                { seq: '1, 4, 9, 16, ?', options: [20, 24, 25, 30], ans: 25 },
+                { seq: '5, 10, 15, 20, ?', options: [22, 25, 30, 35], ans: 25 },
+                { seq: '100, 90, 80, ?', options: [60, 70, 75, 85], ans: 70 },
+                { seq: '10, 20, 30, 40, ?', options: [45, 50, 55, 60], ans: 50 },
+                { seq: '20, 18, 16, 14, ?', options: [10, 11, 12, 13], ans: 12 },
+                { seq: '4, 9, 16, 25, ?', options: [30, 32, 36, 40], ans: 36 },
+                { seq: '3, 6, 9, 12, ?', options: [13, 14, 15, 18], ans: 15 },
+                { seq: '50, 45, 40, 35, ?', options: [20, 25, 30, 32], ans: 30 },
+                { seq: '7, 14, 21, 28, ?', options: [30, 32, 35, 42], ans: 35 },
+                { seq: '11, 12, 13, 14, ?', options: [15, 16, 17, 18], ans: 15 },
+                { seq: '100, 95, 90, 85, ?', options: [70, 75, 80, 82], ans: 80 },
+                { seq: '4, 8, 12, 16, ?', options: [18, 20, 22, 24], ans: 20 },
+                { seq: '9, 16, 25, 36, ?', options: [42, 45, 49, 54], ans: 49 },
+                { seq: '30, 27, 24, 21, ?', options: [15, 17, 18, 19], ans: 18 },
+                { seq: '6, 12, 18, 24, ?', options: [28, 30, 32, 36], ans: 30 },
+                { seq: '80, 70, 60, 50, ?', options: [30, 35, 40, 45], ans: 40 },
+                { seq: '25, 50, 75, ?', options: [80, 90, 95, 100], ans: 100 }
+            ];
+            let currentGameIdx = 0;
+            let gameScore = 0;
+            let gameTimerInterval = null;
+            let gameTimeLeft = 15;
+
+            let boardTimerInterval = null;
+            let boardTimeLeft = 60;
+
+            let qrMode = 'online';
+            let chartMode = 'scores';
+
+            // ---- STORAGE ----
+            window.saveState = function () {
+                try {
+                    const g0 = document.getElementById('gName0');
+                    const g1 = document.getElementById('gName1');
+                    const g2 = document.getElementById('gName2');
+                    if (g0 && g1 && g2) state.groupNames = [g0.value, g1.value, g2.value];
+                    const qrInput = document.getElementById('qrUrlInput');
+                    if (qrInput) state.qrUrl = qrInput.value;
+                    const fbUrl = document.getElementById('fbUrlInput');
+                    const fbRoom = document.getElementById('fbRoomInput');
+                    if (fbUrl) state.fbUrl = fbUrl.value.trim();
+                    if (fbRoom) state.fbRoom = fbRoom.value.trim() || '7b-barabarsyzdyk';
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                } catch (e) { /* ignore */ }
+            };
+
+            function loadState() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && Array.isArray(parsed.students)) {
+                            state = Object.assign(makeDefaultState(), parsed);
+                        }
+                    }
+                } catch (e) { /* ignore */ }
+            }
+
+            // ---- WEB AUDIO API ----
+            let soundEnabled = true;
+            let audioCtx = null;
+
+            function ensureAudio() {
+                if (!soundEnabled) return null;
+                if (!audioCtx) {
+                    const AC = window.AudioContext || window.webkitAudioContext;
+                    if (AC) audioCtx = new AC();
+                }
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+                return audioCtx;
+            }
+
+            function playTone(freq, dur, type, vol, delay) {
+                const ctx = ensureAudio();
+                if (!ctx) return;
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = type || 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime + (delay || 0));
+                gain.gain.setValueAtTime(vol || 0.14, ctx.currentTime + (delay || 0));
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (delay || 0) + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(ctx.currentTime + (delay || 0));
+                osc.stop(ctx.currentTime + (delay || 0) + dur);
+            }
+
+            window.playClick = function () { playTone(660, 0.045, 'triangle', 0.07, 0); };
+            function playPlus() { playTone(587, 0.12, 'sine', 0.15, 0); playTone(880, 0.2, 'sine', 0.17, 0.07); }
+            function playMinus() { playTone(260, 0.12, 'triangle', 0.13, 0); playTone(185, 0.18, 'triangle', 0.11, 0.08); }
+            function playShuffle() {
+                for (let i = 0; i < 5; i++) playTone(400 + i * 60, 0.05, 'square', 0.04, i * 0.05);
+                playTone(523, 0.25, 'triangle', 0.14, 0.3);
+                playTone(784, 0.3, 'triangle', 0.15, 0.3);
+            }
+            function playCorrect() {
+                playTone(523, 0.12, 'sine', 0.15, 0);
+                playTone(659, 0.12, 'sine', 0.15, 0.08);
+                playTone(784, 0.12, 'sine', 0.15, 0.16);
+                playTone(1046, 0.28, 'sine', 0.18, 0.24);
+            }
+            function playWrong() { playTone(200, 0.16, 'sawtooth', 0.08, 0); playTone(150, 0.24, 'sawtooth', 0.08, 0.12); }
+            function playTick() { playTone(950, 0.04, 'square', 0.05, 0); }
+            function playAlarm() {
+                for (let i = 0; i < 3; i++) {
+                    playTone(880, 0.16, 'triangle', 0.16, i * 0.22);
+                    playTone(660, 0.16, 'triangle', 0.14, i * 0.22 + 0.09);
+                }
+            }
+            function playFanfare() {
+                playTone(523, 0.14, 'triangle', 0.16, 0);
+                playTone(659, 0.14, 'triangle', 0.16, 0.14);
+                playTone(784, 0.35, 'triangle', 0.18, 0.28);
+            }
+
+            window.toggleSound = function () {
+                soundEnabled = !soundEnabled;
+                const btn = document.getElementById('soundToggleBtn');
+                const icon = document.getElementById('soundIcon');
+                const label = document.getElementById('soundLabel');
+                if (soundEnabled) {
+                    btn.className = 'px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow transition';
+                    icon.textContent = '🔊';
+                    label.textContent = 'Үн күйүк';
+                    window.playClick();
+                } else {
+                    btn.className = 'px-3 py-2 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold text-xs sm:text-sm flex items-center gap-1.5 shadow transition';
+                    icon.textContent = '🔇';
+                    label.textContent = 'Өчүк';
+                }
+            };
+
+            window.speakRule = function () {
+                const text = 'Сан удаалаштыгы — бир эрежеге баш ийип, катары менен тизилген сандар. Мисалы: жуп сандар 2, 4, 6, 8, 10; квадрат сандар 1, 4, 9, 16, 25; тескери саноо 20, 18, 16, 14.';
+                if ('speechSynthesis' in window) {
+                    try {
+                        window.speechSynthesis.cancel();
+                        const utter = new SpeechSynthesisUtterance(text);
+                        utter.lang = 'ky-KG';
+                        utter.rate = 0.92;
+                        window.speechSynthesis.speak(utter);
+                        playTone(660, 0.08, 'sine', 0.08, 0);
+                        return;
+                    } catch (e) { /* fallback below */ }
+                }
+                playCorrect();
+                showToast('Үн менен окутуу башталды (аудио белги).');
+            };
+
+            // ---- TOAST & RESET MODAL ----
+            let toastTimer = null;
+            function showToast(msg) {
+                const el = document.getElementById('toast');
+                el.textContent = msg;
+                el.classList.remove('hidden');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+            }
+
+            window.openResetModal = function () {
+                window.playClick();
+                document.getElementById('resetModal').classList.remove('hidden');
+            };
+            window.closeResetModal = function () {
+                document.getElementById('resetModal').classList.add('hidden');
+            };
+            window.confirmResetAll = function () {
+                state = makeDefaultState();
+                window.saveState();
+                window.closeResetModal();
+                playMinus();
+                renderAttendance();
+                renderGroups();
+                renderBarChart();
+                renderQuizLog();
+                window.renderGradesTable();
+                showToast('Бардык маалымат баштапкы абалга кайтарылды.');
+            };
+
+            // ---- NAVIGATION ----
+            window.switchTab = function (tabId) {
+                window.playClick();
+                document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
+                const target = document.getElementById('tab-' + tabId);
+                if (target) target.classList.remove('hidden');
+
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    if (btn.dataset.tab === tabId) {
+                        btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-blue-600 text-white shadow transition';
+                    } else {
+                        btn.className = 'tab-btn px-3 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+                    }
+                });
+
+                if (tabId === 'groups') renderGroups();
+                if (tabId === 'qrtest') { window.updateQrCode(); renderBarChart(); renderQuizLog(); }
+                if (tabId === 'boards') setTimeout(resizeAllCanvases, 80);
+                if (tabId === 'game') { populateGameStudentSelect(); startGameRound(currentGameIdx); }
+                if (tabId === 'grades') { window.renderGradesTable(); playFanfare(); }
+            };
+
+            window.toggleSidebar = function () {
+                document.getElementById('rightSidebar').classList.toggle('hidden');
+            };
+
+            // ---- 1. ATTENDANCE ----
+            function renderAttendance() {
+                const grid = document.getElementById('attendanceGrid');
+                grid.innerHTML = '';
+                let presentCount = 0;
+
+                state.students.forEach(st => {
+                    if (st.present) presentCount++;
+                    const card = document.createElement('div');
+                    card.className = `p-3 rounded-2xl border-2 flex items-center justify-between gap-2 transition cursor-pointer ${
+                        st.present ? 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100' : 'bg-rose-50 border-rose-200 hover:bg-rose-100 opacity-80'
+                    }`;
+                    card.innerHTML = `
+                        <div class="min-w-0 flex-1" onclick="window.togglePresent(${st.id})">
+                            <div class="font-bold text-sm text-slate-800 truncate">${st.name}</div>
+                            <div class="text-[11px] font-bold ${st.present ? 'text-emerald-700' : 'text-rose-600'}">${st.present ? '✅ Келди' : '❌ Жок'}</div>
+                        </div>
+                        <button type="button" onclick="window.deleteStudent(${st.id})" title="Өчүрүү" class="w-7 h-7 rounded-lg bg-white/80 hover:bg-rose-200 text-rose-600 font-bold text-xs shrink-0">✕</button>
+                    `;
+                    grid.appendChild(card);
+                });
+
+                document.getElementById('statTotal').textContent = state.students.length;
+                document.getElementById('statPresent').textContent = presentCount;
+                document.getElementById('statAbsent').textContent = state.students.length - presentCount;
+                document.getElementById('bulkStudentList').value = state.students.map(s => s.name).join('\n');
+                renderSidebar();
+                populateGameStudentSelect();
+                window.saveState();
+            }
+
+            window.togglePresent = function (id) {
+                const st = state.students.find(s => s.id === id);
+                if (!st) return;
+                st.present = !st.present;
+                window.playClick();
+                renderAttendance();
+            };
+
+            window.deleteStudent = function (id) {
+                state.students = state.students.filter(s => s.id !== id);
+                window.playClick();
+                renderAttendance();
+            };
+
+            window.markAll = function (status) {
+                state.students.forEach(s => { s.present = status; });
+                window.playClick();
+                renderAttendance();
+            };
+
+            window.addSingleStudent = function () {
+                const input = document.getElementById('newStudentInput');
+                const name = input.value.trim();
+                if (!name) return;
+                state.students.push({
+                    id: Date.now(), name, present: true, points: 0, group: state.students.length % 3, manualGrade: null
+                });
+                input.value = '';
+                playPlus();
+                renderAttendance();
+                showToast(name + ' кошулду!');
+            };
+
+            window.saveBulkList = function () {
+                const lines = document.getElementById('bulkStudentList').value
+                    .split('\n').map(l => l.trim()).filter(Boolean);
+                if (lines.length === 0) return;
+                state.students = lines.map((name, i) => ({
+                    id: i + 1, name, present: true, points: 0, group: i % 3, manualGrade: null
+                }));
+                state.groupBonus = [0, 0, 0];
+                playPlus();
+                renderAttendance();
+                showToast('Тизме сакталды: ' + lines.length + ' окуучу.');
+            };
+
+            // ---- RIGHT SIDEBAR ----
+            function renderSidebar() {
+                const list = document.getElementById('sidebarStudentsList');
+                list.innerHTML = '';
+                const gTotals = [...state.groupBonus];
+
+                state.students.filter(s => s.present).forEach(st => {
+                    gTotals[st.group] += st.points;
+                    const badge = st.group === 0 ? 'bg-blue-100 text-blue-700' : st.group === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700';
+                    const row = document.createElement('div');
+                    row.className = 'flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-50 border border-slate-200';
+                    row.innerHTML = `
+                        <div class="min-w-0 flex-1">
+                            <div class="font-bold text-xs text-slate-800 truncate">${st.name}</div>
+                            <div class="flex items-center gap-1.5 mt-0.5">
+                                <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${badge}">${st.group + 1}-гр</span>
+                                <span class="text-xs font-extrabold text-amber-600">${st.points} балл</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="window.changePoint(${st.id}, -1)" class="w-7 h-7 rounded-lg bg-slate-200 hover:bg-rose-200 text-slate-800 font-bold text-sm">-</button>
+                            <button type="button" onclick="window.changePoint(${st.id}, 1)" class="w-10 h-9 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm shadow active:scale-90 transition">+1</button>
+                        </div>
+                    `;
+                    list.appendChild(row);
+                });
+
+                document.getElementById('sideG1').textContent = gTotals[0];
+                document.getElementById('sideG2').textContent = gTotals[1];
+                document.getElementById('sideG3').textContent = gTotals[2];
+            }
+
+            window.changePoint = function (id, delta) {
+                const st = state.students.find(s => s.id === id);
+                if (!st) return;
+                st.points = Math.max(0, st.points + delta);
+                if (delta > 0) playPlus(); else playMinus();
+                renderSidebar();
+                window.saveState();
+                if (!document.getElementById('tab-grades').classList.contains('hidden')) window.renderGradesTable();
+            };
+
+            window.addGroupBonus = function (groupIdx, delta) {
+                state.groupBonus[groupIdx] += delta;
+                if (delta > 0) playPlus(); else playMinus();
+                renderSidebar();
+                window.saveState();
+                showToast(`${groupIdx + 1}-подгруппага +${delta} балл берилди! 🎉`);
+            };
+
+            // ---- 2. SUBGROUPS ----
+            window.shuffleGroups = function () {
+                playShuffle();
+                const present = state.students.filter(s => s.present);
+                for (let i = present.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [present[i], present[j]] = [present[j], present[i]];
+                }
+                present.forEach((st, i) => { st.group = i % 3; });
+                renderGroups();
+                renderSidebar();
+                window.saveState();
+                showToast('Окуучулар 3 подгруппага бөлүндү!');
+            };
+
+            function renderGroups() {
+                document.getElementById('gName0').value = state.groupNames[0];
+                document.getElementById('gName1').value = state.groupNames[1];
+                document.getElementById('gName2').value = state.groupNames[2];
+
+                const lists = [
+                    document.getElementById('g1List'),
+                    document.getElementById('g2List'),
+                    document.getElementById('g3List')
+                ];
+                const counts = [0, 0, 0];
+                lists.forEach(ul => { ul.innerHTML = ''; });
+
+                state.students.filter(s => s.present).forEach(st => {
+                    counts[st.group]++;
+                    const li = document.createElement('li');
+                    li.className = 'bg-white px-4 py-2.5 rounded-xl shadow-sm font-bold text-sm text-slate-800 flex items-center justify-between';
+                    li.innerHTML = `<span>${counts[st.group]}. ${st.name}</span><span class="text-xs font-extrabold text-amber-600">${st.points} б.</span>`;
+                    lists[st.group].appendChild(li);
+                });
+
+                document.getElementById('g1Count').textContent = counts[0] + ' окуучу';
+                document.getElementById('g2Count').textContent = counts[1] + ' окуучу';
+                document.getElementById('g3Count').textContent = counts[2] + ' окуучу';
+            }
+
+            // ---- 3. QR-TEST (QRCode.js + Canvas Fallback) & BAR CHART ----
+            function getOfflineQuizText() {
+                return [
+                    'БАРАБАРСЫЗДЫКТАР ТЕСТИ:',
+                    '1) 2x+3>7 (A:x>2 B:x<2 C:x>5 D:x>=2)',
+                    '2) -x<=5 (A:x<=-5 B:x>=-5 C:x>=5 D:x<5)',
+                    '3) x-4<10 (A:x<6 B:x>14 C:x<14 D:x<=6)',
+                    '4) 3x>=12 (A:x>=4 B:x<=4 C:x>9 D:x>=36)',
+                    '5) x+8>3 (A:x>11 B:x<-5 C:x>5 D:x>-5)'
+                ].join('\n');
+            }
+
+            window.setQrMode = function (mode) {
+                window.playClick();
+                qrMode = mode;
+                const onBtn = document.getElementById('qrModeOnlineBtn');
+                const offBtn = document.getElementById('qrModeOfflineBtn');
+                const onCtrl = document.getElementById('qrOnlineControls');
+                const offNote = document.getElementById('qrOfflineNotice');
+
+                if (mode === 'online') {
+                    onBtn.className = 'py-2 rounded-xl text-xs font-bold bg-blue-600 text-white shadow transition';
+                    offBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                    onCtrl.classList.remove('hidden');
+                    offNote.classList.add('hidden');
+                } else {
+                    offBtn.className = 'py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow transition';
+                    onBtn.className = 'py-2 rounded-xl text-xs font-bold text-slate-600 hover:text-slate-900 transition';
+                    onCtrl.classList.add('hidden');
+                    offNote.classList.remove('hidden');
+                }
+                window.updateQrCode();
+            };
+
+            window.updateQrCode = function () {
+                const box = document.getElementById('qrCodeBox');
+                if (!box) return;
+                const input = document.getElementById('qrUrlInput');
+                const payload = qrMode === 'online'
+                    ? ((input && input.value.trim()) || 'https://forms.gle/')
+                    : getOfflineQuizText();
+
+                box.innerHTML = '';
+                try {
+                    if (typeof window.QRCode === 'function') {
+                        new window.QRCode(box, {
+                            text: payload.slice(0, 500),
+                            width: 192,
+                            height: 192,
+                            colorDark: '#0f172a',
+                            colorLight: '#ffffff',
+                            correctLevel: window.QRCode.CorrectLevel ? window.QRCode.CorrectLevel.M : 1
+                        });
+                        window.saveState();
+                        return;
+                    }
+                } catch (e) { /* fallback below */ }
+
+                const canvas = document.createElement('canvas');
+                canvas.width = 192;
+                canvas.height = 192;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 192, 192);
+                ctx.fillStyle = '#0f172a';
+                let hash = 2166136261;
+                for (let i = 0; i < payload.length; i++) {
+                    hash ^= payload.charCodeAt(i);
+                    hash = Math.imul(hash, 16777619);
+                }
+                const cells = 21;
+                const size = 192 / cells;
+                for (let r = 0; r < cells; r++) {
+                    for (let c = 0; c < cells; c++) {
+                        const isFinder = (r < 5 && c < 5) || (r < 5 && c >= cells - 5) || (r >= cells - 5 && c < 5);
+                        const bit = ((hash >>> ((r * cells + c) % 24)) ^ (r * 7 + c * 13)) & 1;
+                        if (isFinder || bit) ctx.fillRect(c * size, r * size, size, size);
+                    }
+                }
+                box.appendChild(canvas);
+                window.saveState();
+            };
+
+            window.copyQrLink = function () {
+                const input = document.getElementById('qrUrlInput');
+                input.select();
+                input.setSelectionRange(0, 99999);
+                try {
+                    document.execCommand('copy');
+                    showToast('Шилтеме көчүрүлдү!');
+                } catch (e) { showToast('Көчүрүү мүмкүн болбоду.'); }
+            };
+
+            window.setChartMode = function (mode) {
+                window.playClick();
+                chartMode = mode;
+                const sBtn = document.getElementById('chartModeScoresBtn');
+                const oBtn = document.getElementById('chartModeOptionsBtn');
+                if (mode === 'scores') {
+                    sBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold';
+                    oBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold';
+                } else {
+                    oBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold';
+                    sBtn.className = 'px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-bold';
+                }
+                renderBarChart();
+            };
+
+            function renderBarChart() {
+                const container = document.getElementById('barChartContainer');
+                if (!container) return;
+                const isScores = chartMode === 'scores';
+                const data = isScores ? state.quizScores : state.quizOptions;
+                const labels = isScores ? ['0 туура', '1 туура', '2 туура', '3 туура', '4 туура', '5 туура'] : ['A', 'B', 'C', 'D'];
+                const colors = isScores
+                    ? ['bg-rose-500', 'bg-orange-500', 'bg-amber-500', 'bg-blue-500', 'bg-emerald-500', 'bg-teal-600']
+                    : ['bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-purple-500'];
+
+                const maxVal = Math.max(1, ...data);
+                const total = data.reduce((a, b) => a + b, 0);
+                document.getElementById('quizTotalText').textContent = 'Жалпы жооптор: ' + total;
+
+                container.innerHTML = data.map((val, idx) => {
+                    const heightPct = Math.round((val / maxVal) * 150);
+                    return `
+                        <div class="flex flex-col items-center flex-1 max-w-[90px]">
+                            <div class="text-sm font-black text-slate-800 mb-1">${val}</div>
+                            <div class="w-full h-[155px] flex items-end justify-center">
+                                <div class="chart-bar w-10 sm:w-12 rounded-t-xl shadow-sm ${colors[idx]}" style="height: ${Math.max(val > 0 ? 12 : 4, heightPct)}px"></div>
+                            </div>
+                            <div class="text-xs font-bold text-slate-700 mt-2 text-center">${labels[idx]}</div>
+                            <div class="flex items-center gap-1 mt-1.5">
+                                <button type="button" onclick="window.adjustChartBar(${idx}, -1)" class="w-6 h-6 rounded bg-slate-200 hover:bg-rose-200 text-slate-800 font-bold text-xs">-</button>
+                                <button type="button" onclick="window.adjustChartBar(${idx}, 1)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs">+</button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            function renderQuizLog() {
+                const logEl = document.getElementById('quizResultLog');
+                const countEl = document.getElementById('quizLogCount');
+                if (!logEl || !countEl) return;
+                countEl.textContent = state.quizLog.length + ' жазуу';
+                if (state.quizLog.length === 0) {
+                    logEl.innerHTML = '<div class="py-3 text-center text-slate-400">Азырынча тест тапшырыла элек.</div>';
+                    return;
+                }
+                logEl.innerHTML = state.quizLog.slice().reverse().map(item => `
+                    <div class="py-2 flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-800">${item.name}</span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">${item.score} / 5</span>
+                    </div>
+                `).join('');
+            }
+
+            window.adjustChartBar = function (idx, delta) {
+                const arr = chartMode === 'scores' ? state.quizScores : state.quizOptions;
+                arr[idx] = Math.max(0, arr[idx] + delta);
+                if (delta > 0) playPlus(); else playMinus();
+                renderBarChart();
+                window.saveState();
+            };
+
+            window.simulateRandomResponses = function () {
+                const sampleNames = ['Айбек', 'Нурай', 'Эрлан', 'Амина', 'Бексултан'];
+                for (let i = 0; i < 5; i++) {
+                    const sc = Math.floor(Math.random() * 6);
+                    state.quizScores[sc]++;
+                    state.quizOptions[Math.floor(Math.random() * 4)]++;
+                    state.quizLog.push({ name: sampleNames[i] + ' (үлгү)', score: sc });
+                }
+                playCorrect();
+                renderBarChart();
+                renderQuizLog();
+                window.saveState();
+                showToast('Диаграммага +5 мисал жооп кошулду!');
+            };
+
+            window.resetQuizChart = function () {
+                state.quizScores = [0, 0, 0, 0, 0, 0];
+                state.quizOptions = [0, 0, 0, 0];
+                state.quizLog = [];
+                window.playClick();
+                renderBarChart();
+                renderQuizLog();
+                window.saveState();
+                showToast('Диаграмма тазаланды.');
+            };
+
+            window.openQuizModal = function () {
+                const letters = ['A', 'B', 'C', 'D'];
+                document.getElementById('quizStudentName').value = '';
+                document.getElementById('quizQuestionsContainer').innerHTML = quizQuestions.map((item, qIdx) => `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                        <div class="font-bold text-slate-800 mb-2.5 text-sm">${item.q}</div>
+                        <div class="grid grid-cols-2 gap-2">
+                            ${item.options.map((opt, oIdx) => `
+                                <label class="flex items-center gap-2 p-2.5 rounded-xl bg-white border border-slate-200 cursor-pointer hover:border-blue-400">
+                                    <input type="radio" name="mq${qIdx}" value="${oIdx}" class="w-4 h-4 text-blue-600">
+                                    <span class="font-bold text-xs">${letters[oIdx]}) ${opt}</span>
+                                </label>
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+                document.getElementById('quizModal').classList.remove('hidden');
+            };
+
+            window.closeQuizModal = function () {
+                document.getElementById('quizModal').classList.add('hidden');
+            };
+
+            window.submitQuiz = function () {
+                const nameInput = document.getElementById('quizStudentName').value.trim() || 'Аноним окуучу';
+                let score = 0;
+                quizQuestions.forEach((item, qIdx) => {
+                    const sel = document.querySelector(`input[name="mq${qIdx}"]:checked`);
+                    if (sel) {
+                        const val = parseInt(sel.value, 10);
+                        state.quizOptions[val]++;
+                        if (val === item.correct) score++;
+                    }
+                });
+                state.quizScores[score]++;
+                state.quizLog.push({ name: nameInput, score });
+                window.closeQuizModal();
+                playCorrect();
+                renderBarChart();
+                renderQuizLog();
+                window.saveState();
+                pushQuizToFirebase(nameInput, score);
+                showToast(`${nameInput}: ${score} / 5 туура жооп!`);
+            };
+
+            // ---- OPTIONAL FIREBASE REALTIME SYNC (SAFE FALLBACK) ----
+            function setFbStatus(text, cls) {
+                const badge = document.getElementById('fbStatusBadge');
+                if (!badge) return;
+                badge.textContent = text;
+                badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold ' + cls;
+            }
+
+            async function pushQuizToFirebase(name, score) {
+                const baseUrl = (state.fbUrl || '').replace(/\/+$/, '');
+                const room = (state.fbRoom || '7b-barabarsyzdyk').replace(/[^a-zA-Z0-9_-]/g, '');
+                if (!baseUrl || !baseUrl.startsWith('http')) return;
+                try {
+                    const res = await fetch(`${baseUrl}/quizzes/${room}/responses.json`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ name, score, createdAt: Date.now() })
+                    });
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                } catch (e) {
+                    setFbStatus('Ката (localStorage активдүү)', 'bg-amber-100 text-amber-800');
+                }
+            }
+
+            async function pollFirebaseOnce() {
+                const baseUrl = (state.fbUrl || '').replace(/\/+$/, '');
+                const room = (state.fbRoom || '7b-barabarsyzdyk').replace(/[^a-zA-Z0-9_-]/g, '');
+                if (!baseUrl || !baseUrl.startsWith('http')) return;
+                try {
+                    const res = await fetch(`${baseUrl}/quizzes/${room}/responses.json`);
+                    if (!res.ok) throw new Error('HTTP ' + res.status);
+                    const data = await res.json();
+                    const list = data ? Object.values(data) : [];
+                    const scores = [0, 0, 0, 0, 0, 0];
+                    const log = [];
+                    list.forEach(item => {
+                        const sc = Math.max(0, Math.min(5, parseInt(item && item.score, 10) || 0));
+                        scores[sc]++;
+                        log.push({ name: String((item && item.name) || 'Окуучу'), score: sc });
+                    });
+                    if (log.length > 0) {
+                        state.quizScores = scores;
+                        state.quizLog = log;
+                        renderBarChart();
+                        renderQuizLog();
+                        window.saveState();
+                    }
+                    setFbStatus(`Онлайн: ${room}`, 'bg-emerald-100 text-emerald-800');
+                } catch (e) {
+                    setFbStatus('Туташпады (localStorage)', 'bg-rose-100 text-rose-700');
+                }
+            }
+
+            window.connectFirebaseSync = function () {
+                window.saveState();
+                window.disconnectFirebaseSync(true);
+                const baseUrl = (state.fbUrl || '').replace(/\/+$/, '');
+                if (!baseUrl || !baseUrl.startsWith('http')) {
+                    showToast('Firebase Realtime URL киргизиңиз.');
+                    return;
+                }
+                setFbStatus('Туташууда...', 'bg-blue-100 text-blue-800');
+                pollFirebaseOnce();
+                fbPollTimer = setInterval(pollFirebaseOnce, 3000);
+            };
+
+            window.disconnectFirebaseSync = function (silent) {
+                if (fbPollTimer) {
+                    clearInterval(fbPollTimer);
+                    fbPollTimer = null;
+                }
+                setFbStatus('Офлайн (localStorage)', 'bg-slate-100 text-slate-600');
+                if (!silent) showToast('Firebase синхрондоштуруу өчүрүлдү.');
+            };
+
+            // ---- 4. LESSON SLIDES ----
+            window.showLessonSlide = function (idx) {
+                window.playClick();
+                document.querySelectorAll('.lesson-slide').forEach(s => s.classList.add('hidden'));
+                document.getElementById('lesson-slide-' + idx).classList.remove('hidden');
+                document.querySelectorAll('.lesson-nav').forEach(btn => {
+                    btn.className = parseInt(btn.dataset.slide, 10) === idx
+                        ? 'lesson-nav px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white'
+                        : 'lesson-nav px-3 py-2 rounded-xl text-xs sm:text-sm font-bold bg-white border border-slate-300 text-slate-700';
+                });
+            };
+
+            // ---- 5. 3-BOARD CANVASES & TIMER ----
+            const penState = [
+                { color: '#2563eb', eraser: false },
+                { color: '#059669', eraser: false },
+                { color: '#7c3aed', eraser: false }
+            ];
+            const boardContexts = [null, null, null];
+
+            window.setPen = function (idx, color, eraser) {
+                penState[idx] = { color, eraser };
+                window.playClick();
+            };
+
+            function initCanvases() {
+                [0, 1, 2].forEach(idx => {
+                    const canvas = document.getElementById('canvas-' + idx);
+                    const ctx = canvas.getContext('2d');
+                    boardContexts[idx] = ctx;
+
+                    let drawing = false;
+                    let lx = 0, ly = 0;
+
+                    const getPos = (e) => {
+                        const rect = canvas.getBoundingClientRect();
+                        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+                        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+                        return { x: cx - rect.left, y: cy - rect.top };
+                    };
+
+                    const start = (e) => {
+                        e.preventDefault();
+                        drawing = true;
+                        const p = getPos(e);
+                        lx = p.x; ly = p.y;
+                    };
+
+                    const draw = (e) => {
+                        if (!drawing) return;
+                        e.preventDefault();
+                        const p = getPos(e);
+                        ctx.beginPath();
+                        ctx.moveTo(lx, ly);
+                        ctx.lineTo(p.x, p.y);
+                        ctx.strokeStyle = penState[idx].color;
+                        ctx.lineWidth = penState[idx].eraser ? 22 : 4;
+                        ctx.lineCap = 'round';
+                        ctx.globalCompositeOperation = penState[idx].eraser ? 'destination-out' : 'source-over';
+                        ctx.stroke();
+                        lx = p.x; ly = p.y;
+                    };
+
+                    const stop = () => { drawing = false; };
+
+                    canvas.addEventListener('mousedown', start);
+                    canvas.addEventListener('mousemove', draw);
+                    window.addEventListener('mouseup', stop);
+                    canvas.addEventListener('touchstart', start, { passive: false });
+                    canvas.addEventListener('touchmove', draw, { passive: false });
+                    canvas.addEventListener('touchend', stop);
+                });
+                resizeAllCanvases();
+            }
+
+            function resizeAllCanvases() {
+                [0, 1, 2].forEach(idx => {
+                    const canvas = document.getElementById('canvas-' + idx);
+                    if (!canvas || !canvas.parentElement) return;
+                    const rect = canvas.parentElement.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {
+                        canvas.width = rect.width;
+                        canvas.height = rect.height;
+                    }
+                });
+            }
+
+            window.clearCanvas = function (idx) {
+                const canvas = document.getElementById('canvas-' + idx);
+                const ctx = boardContexts[idx];
+                if (ctx) ctx.clearRect(0, 0, canvas.width, canvas.height);
+                window.playClick();
+            };
+
+            window.checkBoardProblem = function (idx) {
+                const raw = document.getElementById(`bp-${idx}-input`).value.trim().toLowerCase();
+                const prob = boardProblems[idx][boardProblemIdx[idx]];
+                const fb = document.getElementById(`bp-${idx}-feedback`);
+                if (prob.answers.includes(raw)) {
+                    fb.textContent = 'Туура! +1 балл берилди 🎉';
+                    fb.className = 'text-center text-xs font-bold pb-1.5 text-emerald-600';
+                    playCorrect();
+                    window.addGroupBonus(idx, 1);
+                } else {
+                    fb.textContent = 'Ката! Жообу: ' + prob.answers[0];
+                    fb.className = 'text-center text-xs font-bold pb-1.5 text-rose-600';
+                    playWrong();
+                }
+            };
+
+            function renderBoardProblemUI(idx) {
+                const total = boardProblems[idx].length;
+                const pIdx = boardProblemIdx[idx];
+                const prob = boardProblems[idx][pIdx];
+                document.getElementById(`bp-${idx}-num`).textContent = `Эсеп ${pIdx + 1} / ${total}`;
+                document.getElementById(`bp-${idx}-text`).textContent = prob.text;
+                const sel = document.getElementById(`bp-${idx}-select`);
+                if (sel) sel.value = String(pIdx);
+                document.getElementById(`bp-${idx}-input`).value = '';
+                document.getElementById(`bp-${idx}-feedback`).textContent = '';
+            }
+
+            function initBoardSelectors() {
+                [0, 1, 2].forEach(idx => {
+                    const sel = document.getElementById(`bp-${idx}-select`);
+                    if (!sel) return;
+                    sel.innerHTML = boardProblems[idx].map((_, i) => `<option value="${i}">#${i + 1}</option>`).join('');
+                    renderBoardProblemUI(idx);
+                });
+            }
+
+            window.selectBoardProblem = function (idx, val) {
+                boardProblemIdx[idx] = Math.max(0, Math.min(boardProblems[idx].length - 1, parseInt(val, 10) || 0));
+                renderBoardProblemUI(idx);
+                window.clearCanvas(idx);
+            };
+
+            window.prevBoardProblem = function (idx) {
+                const total = boardProblems[idx].length;
+                boardProblemIdx[idx] = (boardProblemIdx[idx] - 1 + total) % total;
+                renderBoardProblemUI(idx);
+                window.clearCanvas(idx);
+            };
+
+            window.nextBoardProblem = function (idx) {
+                boardProblemIdx[idx] = (boardProblemIdx[idx] + 1) % boardProblems[idx].length;
+                renderBoardProblemUI(idx);
+                window.clearCanvas(idx);
+            };
+
+            window.toggleBoardAnswer = function (idx) {
+                const prob = boardProblems[idx][boardProblemIdx[idx]];
+                const fb = document.getElementById(`bp-${idx}-feedback`);
+                fb.textContent = 'Жообу: ' + prob.answers[0];
+                fb.className = 'text-center text-xs font-bold pb-1.5 text-indigo-700';
+                window.playClick();
+            };
+
+            function updateBoardTimerUI() {
+                const m = String(Math.floor(boardTimeLeft / 60)).padStart(2, '0');
+                const s = String(boardTimeLeft % 60).padStart(2, '0');
+                document.getElementById('boardTimerDisplay').textContent = `${m}:${s}`;
+            }
+
+            window.startBoardTimer = function () {
+                clearInterval(boardTimerInterval);
+                window.playClick();
+                boardTimerInterval = setInterval(() => {
+                    boardTimeLeft--;
+                    updateBoardTimerUI();
+                    if (boardTimeLeft > 0 && boardTimeLeft <= 5) playTick();
+                    if (boardTimeLeft <= 0) {
+                        clearInterval(boardTimerInterval);
+                        playAlarm();
+                        showToast('⏰ Убакыт бүттү!');
+                    }
+                }, 1000);
+            };
+
+            window.resetBoardTimer = function () {
+                clearInterval(boardTimerInterval);
+                boardTimeLeft = 60;
+                updateBoardTimerUI();
+                window.playClick();
+            };
+
+            // ---- 6. GAME ----
+            function populateGameStudentSelect() {
+                const sel = document.getElementById('gameStudentSelect');
+                if (!sel) return;
+                const current = sel.value;
+                sel.innerHTML = '<option value="">Окуучу тандаңыз...</option>' +
+                    state.students.filter(s => s.present).map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+                sel.value = current;
+            }
+
+            window.awardGameStudent = function () {
+                const id = parseInt(document.getElementById('gameStudentSelect').value, 10);
+                if (!id) {
+                    showToast('Адегенде окуучуну тандаңыз.');
+                    return;
+                }
+                window.changePoint(id, 1);
+                showToast('Окуучуга +1 балл берилди! ⭐');
+            };
+
+            function startGameRound(idx) {
+                clearInterval(gameTimerInterval);
+                gameTimeLeft = 15;
+                document.getElementById('gameTimer').textContent = gameTimeLeft;
+                document.getElementById('gameFeedback').textContent = '';
+                document.getElementById('gameCounterBadge').textContent = `🎮 Суроо ${idx + 1} / ${gameRounds.length}`;
+                document.getElementById('gameScoreBadge').textContent = `Упай: ${gameScore}`;
+                document.getElementById('gameProgressBar').style.width = `${((idx + 1) / gameRounds.length) * 100}%`;
+                const round = gameRounds[idx];
+                document.getElementById('gameSequence').textContent = round.seq;
+
+                const optsEl = document.getElementById('gameOptions');
+                optsEl.innerHTML = '';
+                round.options.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'py-5 rounded-2xl bg-slate-100 hover:bg-indigo-600 hover:text-white border-2 border-slate-300 hover:border-indigo-700 font-black text-2xl sm:text-3xl shadow transition active:scale-95';
+                    btn.textContent = opt;
+                    btn.onclick = () => checkGameAnswer(opt, round.ans);
+                    optsEl.appendChild(btn);
+                });
+
+                gameTimerInterval = setInterval(() => {
+                    gameTimeLeft--;
+                    document.getElementById('gameTimer').textContent = gameTimeLeft;
+                    if (gameTimeLeft > 0 && gameTimeLeft <= 5) playTick();
+                    if (gameTimeLeft <= 0) {
+                        clearInterval(gameTimerInterval);
+                        playAlarm();
+                        document.getElementById('gameFeedback').innerHTML = `<span class="text-rose-600">Убакыт бүттү! Жооп: ${round.ans}</span>`;
+                    }
+                }, 1000);
+            }
+
+            function checkGameAnswer(sel, correct) {
+                clearInterval(gameTimerInterval);
+                const fb = document.getElementById('gameFeedback');
+                if (sel === correct) {
+                    gameScore++;
+                    document.getElementById('gameScoreBadge').textContent = `Упай: ${gameScore}`;
+                    playCorrect();
+                    fb.innerHTML = `<span class="text-emerald-600">Азаматсыз! Туура жооп: ${correct} 🎉</span>`;
+                } else {
+                    playWrong();
+                    fb.innerHTML = `<span class="text-rose-600">Ката! Туура жооп: ${correct}</span>`;
+                }
+            }
+
+            window.prevGameRound = function () {
+                currentGameIdx = (currentGameIdx - 1 + gameRounds.length) % gameRounds.length;
+                startGameRound(currentGameIdx);
+            };
+
+            window.nextGameRound = function () {
+                currentGameIdx = (currentGameIdx + 1) % gameRounds.length;
+                startGameRound(currentGameIdx);
+            };
+
+            // ---- 7. GRADES & EXPORT ----
+            function computeGrade(points, t5, t4, t3) {
+                if (points >= t5) return 5;
+                if (points >= t4) return 4;
+                if (points >= t3) return 3;
+                return 2;
+            }
+
+            window.renderGradesTable = function () {
+                const t5 = parseInt(document.getElementById('thresh5').value, 10) || 5;
+                const t4 = parseInt(document.getElementById('thresh4').value, 10) || 3;
+                const t3 = parseInt(document.getElementById('thresh3').value, 10) || 1;
+                const tbody = document.getElementById('gradesTableBody');
+                tbody.innerHTML = '';
+
+                const gTotals = [...state.groupBonus];
+                state.students.filter(s => s.present).forEach((st, idx) => {
+                    gTotals[st.group] += st.points;
+                    const autoGrade = computeGrade(st.points, t5, t4, t3);
+                    const finalGrade = st.manualGrade !== null ? st.manualGrade : autoGrade;
+                    const gBadge = st.group === 0 ? 'bg-blue-100 text-blue-800' : st.group === 1 ? 'bg-emerald-100 text-emerald-800' : 'bg-purple-100 text-purple-800';
+                    const selectColor = finalGrade === 5 ? 'border-emerald-500 text-emerald-700 bg-emerald-50' :
+                        finalGrade === 4 ? 'border-blue-500 text-blue-700 bg-blue-50' :
+                        finalGrade === 3 ? 'border-amber-500 text-amber-700 bg-amber-50' : 'border-rose-500 text-rose-700 bg-rose-50';
+
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50';
+                    tr.innerHTML = `
+                        <td class="p-4 font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="p-4 font-bold text-slate-800">${st.name}</td>
+                        <td class="p-4"><span class="px-3 py-1 rounded-full text-xs font-bold ${gBadge}">${state.groupNames[st.group]}</span></td>
+                        <td class="p-4 text-center font-black text-amber-600 text-lg">${st.points}</td>
+                        <td class="p-4 text-center">
+                            <select onchange="window.setManualGrade(${st.id}, this.value)" class="px-3 py-1.5 rounded-xl border-2 font-black text-base ${selectColor}">
+                                <option value="5" ${finalGrade === 5 ? 'selected' : ''}>5</option>
+                                <option value="4" ${finalGrade === 4 ? 'selected' : ''}>4</option>
+                                <option value="3" ${finalGrade === 3 ? 'selected' : ''}>3</option>
+                                <option value="2" ${finalGrade === 2 ? 'selected' : ''}>2</option>
+                            </select>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                const maxPts = Math.max(...gTotals);
+                const winnerIdx = gTotals.indexOf(maxPts);
+                document.getElementById('winnerGroupText').textContent = `${state.groupNames[winnerIdx]} (${maxPts} балл)`;
+            };
+
+            window.setManualGrade = function (id, val) {
+                const st = state.students.find(s => s.id === id);
+                if (st) {
+                    st.manualGrade = parseInt(val, 10);
+                    window.saveState();
+                    window.renderGradesTable();
+                }
+            };
+
+            window.exportGradesCSV = function () {
+                const t5 = parseInt(document.getElementById('thresh5').value, 10) || 5;
+                const t4 = parseInt(document.getElementById('thresh4').value, 10) || 3;
+                const t3 = parseInt(document.getElementById('thresh3').value, 10) || 1;
+                const rows = [['#', 'Аты-жөнү', 'Подгруппа', 'Баллы', 'Баасы']];
+                state.students.filter(s => s.present).forEach((st, i) => {
+                    const grade = st.manualGrade !== null ? st.manualGrade : computeGrade(st.points, t5, t4, t3);
+                    rows.push([i + 1, `"${st.name}"`, `"${state.groupNames[st.group]}"`, st.points, grade]);
+                });
+                const csv = '\uFEFF' + rows.map(r => r.join(',')).join('\n');
+                const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'san_udaalashtygy_baalar.csv';
+                a.click();
+                URL.revokeObjectURL(url);
+                playCorrect();
+                showToast('CSV файл жүктөлдү!');
+            };
+
+            // ---- INIT ----
+            window.addEventListener('DOMContentLoaded', function () {
+                loadState();
+                const qrInput = document.getElementById('qrUrlInput');
+                if (qrInput && state.qrUrl) qrInput.value = state.qrUrl;
+                const fbUrl = document.getElementById('fbUrlInput');
+                const fbRoom = document.getElementById('fbRoomInput');
+                if (fbUrl && state.fbUrl) fbUrl.value = state.fbUrl;
+                if (fbRoom && state.fbRoom) fbRoom.value = state.fbRoom;
+                renderAttendance();
+                renderGroups();
+                window.updateQrCode();
+                renderBarChart();
+                renderQuizLog();
+                initBoardSelectors();
+                initCanvases();
+                window.addEventListener('resize', resizeAllCanvases);
+            });
+        })();
+    </script>
+<script>
+  (() => {
+    const DB_BASE = "https://malika-39c3a-default-rtdb.firebaseio.com";
+    const DEFAULT_ROOM = "7b-barabarsyzdyk";
+    let pollTimer = null;
+    let cachedListContainer = null;
+    let cachedCountEl = null;
+
+    function sanitizeRoom(val) {
+      const s = String(val || "").trim();
+      if (!s || s.startsWith("http") || s.includes("/") || s.includes(":")) {
+        return DEFAULT_ROOM;
+      }
+      return s.replace(/[^a-zA-Z0-9_-]/g, "") || DEFAULT_ROOM;
+    }
+
+    function getRoom() {
+      const inp =
+        document.getElementById("roomInput") ||
+        Array.from(document.querySelectorAll("input")).find((i) => {
+          const v = (i.value || "").trim();
+          return v && !v.startsWith("http") && (v.includes("barabarsyzdyk") || v === DEFAULT_ROOM);
+        });
+      return sanitizeRoom(inp?.value);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replaceAll("&", "&")
+        .replaceAll("<", "<")
+        .replaceAll(">", ">")
+        .replaceAll('"', """);
+    }
+
+    function ensureTargets() {
+      if (!cachedCountEl || !cachedCountEl.isConnected) {
+        cachedCountEl =
+          document.getElementById("submittedCount") ||
+          document.querySelector("[data-qr-count]") ||
+          Array.from(document.querySelectorAll("*")).find(
+            (el) => el.children.length === 0 && /^\d+\s*жазуу$/.test((el.textContent || "").trim())
+          ) ||
+          null;
+      }
+
+      if (!cachedListContainer || !cachedListContainer.isConnected) {
+        const byId =
+          document.getElementById("submittedStudentsList") ||
+          document.getElementById("qrResultsList") ||
+          document.querySelector("[data-qr-results]");
+        if (byId) {
+          cachedListContainer = byId;
+        } else {
+          const emptyEl = Array.from(document.querySelectorAll("*")).find(
+            (el) =>
+              el.children.length === 0 &&
+              (el.textContent || "").includes("Азырынча тест тапшырыла элек")
+          );
+          cachedListContainer = emptyEl?.parentElement || null;
+        }
+      }
+    }
+
+    function updateScoreCardsAndBars(buckets) {
+      const maxVal = Math.max(1, ...buckets);
+
+      // 1. Эгер атайын бар/сан атрибуттары бар болсо
+      const bars = document.querySelectorAll("[data-score-bar], .qr-bar, .score-bar");
+      const counts = document.querySelectorAll("[data-score-count], .qr-bar-count");
+      buckets.forEach((cnt, i) => {
+        if (bars[i]) {
+          const pct = Math.round((cnt / maxVal) * 100);
+          bars[i].style.height = `${pct}%`;
+          bars[i].style.minHeight = cnt > 0 ? "12px" : "0px";
+        }
+        if (counts[i]) {
+          counts[i].textContent = String(cnt);
+        }
+      });
+
+      // 2. "0 туура" .. "5 туура" карточкаларындагы сандарды жаңыртуу
+      const labels = Array.from(document.querySelectorAll("*")).filter(
+        (el) => el.children.length === 0 && /^[0-5]\s*туура$/.test((el.textContent || "").trim())
+      );
+
+      labels.forEach((lbl) => {
+        const idx = parseInt((lbl.textContent || "").trim(), 10);
+        if (Number.isNaN(idx) || idx < 0 || idx > 5) return;
+        const cnt = buckets[idx];
+        const card = lbl.closest("div")?.parentElement || lbl.parentElement;
+        if (!card) return;
+
+        // Карточканын ичиндеги мамыча (бийиктиги бар div)
+        const barEl = card.querySelector("[style*='height'], .h-full, .bar");
+        if (barEl && barEl !== card) {
+          const pct = Math.max(cnt > 0 ? 18 : 4, Math.round((cnt / maxVal) * 100));
+          barEl.style.height = `${pct}%`;
+        }
+
+        // Карточканын ичиндеги сан жазуусу (0, 1, 2... + / - баскычтарынан башка)
+        const numEl = Array.from(card.querySelectorAll("*")).find((el) => {
+          if (el.children.length > 0 || el.tagName === "BUTTON") return false;
+          const t = (el.textContent || "").trim();
+          return /^\d+$/.test(t) && !t.includes("туура");
+        });
+        if (numEl) {
+          numEl.textContent = String(cnt);
+        }
+      });
+    }
+
+    function renderAnswersAndChart(raw) {
+      ensureTargets();
+
+      const rows = Object.entries(raw || {})
+        .map(([id, v]) => ({
+          id,
+          name: v?.studentName || v?.name || "Окуучу",
+          score: Number(v?.score ?? 0),
+          total: Number(v?.total ?? 6),
+          time: Number(v?.time ?? 0),
+        }))
+        .sort((a, b) => b.time - a.time);
+
+      if (cachedCountEl) {
+        cachedCountEl.textContent = `${rows.length} жазуу`;
+      }
+
+      if (cachedListContainer) {
+        cachedListContainer.innerHTML = rows.length
+          ? rows
+              .map(
+                (r, i) => `
+                  <div style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;font-size:14px">
+                    <span>${i + 1}. <b>${escapeHtml(r.name)}</b></span>
+                    <b style="color:#1d4ed8">${r.score}/${r.total}</b>
+                  </div>`
+              )
+              .join("")
+          : `<div style="color:#94a3b8;font-size:14px">Азырынча тест тапшырыла элек.</div>`;
+      }
+
+      const buckets = [0, 0, 0, 0, 0, 0];
+      for (const r of rows) {
+        const idx = Math.max(0, Math.min(5, Number(r.score) || 0));
+        buckets[idx] += 1;
+      }
+      updateScoreCardsAndBars(buckets);
+    }
+
+    async function loadFirebaseAnswers() {
+      const room = getRoom();
+      const url = `${DB_BASE}/rooms/${encodeURIComponent(room)}/answers.json`;
+      const res = await fetch(url, { cache: "no-store" });
+      if (!res.ok) {
+        console.warn("Firebase HTTP:", res.status, url);
+        return;
+      }
+      const data = await res.json();
+      renderAnswersAndChart(data);
+    }
+
+    function startPolling() {
+      loadFirebaseAnswers().catch((e) => console.error("Окуу катасы:", e));
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(() => {
+        loadFirebaseAnswers().catch(() => {});
+      }, 3000);
+    }
+
+    const connectBtn = Array.from(document.querySelectorAll("button")).find((b) =>
+      (b.textContent || "").includes("Туташтыруу")
+    );
+    if (connectBtn) {
+      connectBtn.addEventListener("click", startPolling);
+    }
+
+    if (document.readyState === "loading") {
+      window.addEventListener("DOMContentLoaded", startPolling);
+    } else {
+      startPolling();
+    }
+  })();
+</script>
+</body>
+</html>
