@@ -34,11 +34,11 @@
       <input id="studentName" type="text" placeholder="Мисалы: Асанбаев Бекзат" required />
 
       <div class="q">
-        <div class="q-title">1) 2x + 3 &gt; 7 барабарсыздыгын чыгарыңыз:</div>
+        <div class="q-title">1) 2x + 3 > 7 барабарсыздыгын чыгарыңыз:</div>
         <div class="opts">
-          <label class="opt"><input type="radio" name="q1" value="A" required /> A) x &gt; 2</label>
-          <label class="opt"><input type="radio" name="q1" value="B" /> B) x &lt; 2</label>
-          <label class="opt"><input type="radio" name="q1" value="C" /> C) x &gt; 5</label>
+          <label class="opt"><input type="radio" name="q1" value="A" required /> A) x > 2</label>
+          <label class="opt"><input type="radio" name="q1" value="B" /> B) x < 2</label>
+          <label class="opt"><input type="radio" name="q1" value="C" /> C) x > 5</label>
           <label class="opt"><input type="radio" name="q1" value="D" /> D) x ≥ 2</label>
         </div>
       </div>
@@ -49,7 +49,7 @@
           <label class="opt"><input type="radio" name="q2" value="A" required /> A) x ≤ -5</label>
           <label class="opt"><input type="radio" name="q2" value="B" /> B) x ≥ -5</label>
           <label class="opt"><input type="radio" name="q2" value="C" /> C) x ≥ 5</label>
-          <label class="opt"><input type="radio" name="q2" value="D" /> D) x &lt; 5</label>
+          <label class="opt"><input type="radio" name="q2" value="D" /> D) x < 5</label>
         </div>
       </div>
 
@@ -64,21 +64,21 @@
       </div>
 
       <div class="q">
-        <div class="q-title">4) 3(x - 1) &lt; 2x + 4 барабарсыздыгын чыгарыңыз:</div>
+        <div class="q-title">4) 3(x - 1) < 2x + 4 барабарсыздыгын чыгарыңыз:</div>
         <div class="opts">
-          <label class="opt"><input type="radio" name="q4" value="A" required /> A) x &gt; 7</label>
-          <label class="opt"><input type="radio" name="q4" value="B" /> B) x &lt; 1</label>
-          <label class="opt"><input type="radio" name="q4" value="C" /> C) x &lt; 7</label>
+          <label class="opt"><input type="radio" name="q4" value="A" required /> A) x > 7</label>
+          <label class="opt"><input type="radio" name="q4" value="B" /> B) x < 1</label>
+          <label class="opt"><input type="radio" name="q4" value="C" /> C) x < 7</label>
           <label class="opt"><input type="radio" name="q4" value="D" /> D) x ≤ 7</label>
         </div>
       </div>
 
       <div class="q">
-        <div class="q-title">5) x / 4 &gt; -2 барабарсыздыгын чыгарыңыз:</div>
+        <div class="q-title">5) x / 4 > -2 барабарсыздыгын чыгарыңыз:</div>
         <div class="opts">
-          <label class="opt"><input type="radio" name="q5" value="A" required /> A) x &lt; -8</label>
-          <label class="opt"><input type="radio" name="q5" value="B" /> B) x &gt; -8</label>
-          <label class="opt"><input type="radio" name="q5" value="C" /> C) x &gt; 8</label>
+          <label class="opt"><input type="radio" name="q5" value="A" required /> A) x < -8</label>
+          <label class="opt"><input type="radio" name="q5" value="B" /> B) x > -8</label>
+          <label class="opt"><input type="radio" name="q5" value="C" /> C) x > 8</label>
           <label class="opt"><input type="radio" name="q5" value="D" /> D) x ≥ -8</label>
         </div>
       </div>
@@ -88,12 +88,12 @@
         <div class="opts">
           <label class="opt"><input type="radio" name="q6" value="A" required /> A) x ≥ -3</label>
           <label class="opt"><input type="radio" name="q6" value="B" /> B) x ≤ 3</label>
-          <label class="opt"><input type="radio" name="q6" value="C" /> C) x &lt; -3</label>
+          <label class="opt"><input type="radio" name="q6" value="C" /> C) x < -3</label>
           <label class="opt"><input type="radio" name="q6" value="D" /> D) x ≤ -3</label>
         </div>
       </div>
 
-      <button class="btn" type="submit">Жөнөтүү ✓</button>
+      <button class="btn" id="submitBtn" type="submit">Жөнөтүү ✓</button>
       <div class="msg" id="msg"></div>
 
       <div class="charts-box">
@@ -114,7 +114,7 @@
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, push, set } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  import { getDatabase, ref, push, set, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyB4lFbJNyFw7aRB8iyJGoptMWHIoybPMaM",
@@ -127,6 +127,15 @@
     measurementId: "G-H8WVYH9F3H"
   };
 
+  const ANSWER_KEY = {
+    q1: "A", // 2x + 3 > 7 => x > 2
+    q2: "B", // -x <= 5 => x >= -5
+    q3: "A", // 5 - 2x >= 11 => -2x >= 6 => x <= -3
+    q4: "C", // 3x - 3 < 2x + 4 => x < 7
+    q5: "B", // x/4 > -2 => x > -8
+    q6: "D"  // -4x >= 12 => x <= -3
+  };
+
   const app = initializeApp(firebaseConfig);
   const db = getDatabase(app, "https://malika-39c3a-default-rtdb.firebaseio.com");
 
@@ -134,9 +143,11 @@
   const rawRoom = params.get("room") || "7b-barabarsyzdyk";
   const room = rawRoom.replace(/[^a-zA-Z0-9_-]/g, "") || "7b-barabarsyzdyk";
 
+  const roomInfoEl = document.getElementById("roomInfo");
+  if (roomInfoEl) roomInfoEl.textContent = `Тайпа: ${room}`;
+
   const answersRef = ref(db, `rooms/${room}/answers`);
 
-  // Временная диагностика: вызовите testFirebase() в Console (F12)
   window.testFirebase = async () => {
     try {
       await set(ref(db, `rooms/${room}/ping`), { ok: true, time: Date.now() });
@@ -146,13 +157,96 @@
     }
   };
 
-  // Вызывайте эту функцию внутри обработчика отправки формы/теста
-  async function submitTestResult(e, { studentName = "", score = 0, total = 5, answers = [] }) {
+  // Chart.js диаграммалары
+  const studentsChart = new Chart(document.getElementById("studentsChart"), {
+    type: "bar",
+    data: {
+      labels: [],
+      datasets: [{
+        label: "Упай",
+        data: [],
+        backgroundColor: "#2563eb",
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { beginAtZero: true, max: 6, ticks: { stepSize: 1 } }
+      }
+    }
+  });
+
+  const questionsChart = new Chart(document.getElementById("questionsChart"), {
+    type: "bar",
+    data: {
+      labels: ["1-суроо", "2-суроо", "3-суроо", "4-суроо", "5-суроо", "6-суроо"],
+      datasets: [{
+        label: "Туура жооп (%)",
+        data: [0, 0, 0, 0, 0, 0],
+        backgroundColor: "#16a34a",
+        borderRadius: 6
+      }]
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { beginAtZero: true, max: 100 }
+      }
+    }
+  });
+
+  function updateCharts(raw) {
+    const entries = Object.values(raw || {});
+    const sorted = [...entries].sort((a, b) => Number(a.time || 0) - Number(b.time || 0));
+
+    studentsChart.data.labels = sorted.map((r, i) => r.studentName || r.name || `Окуучу ${i + 1}`);
+    studentsChart.data.datasets[0].data = sorted.map((r) => Number(r.score ?? 0));
+    studentsChart.update();
+
+    const qKeys = ["q1", "q2", "q3", "q4", "q5", "q6"];
+    const totalCount = entries.length;
+    const percents = qKeys.map((k, idx) => {
+      if (!totalCount) return 0;
+      let correct = 0;
+      for (const r of entries) {
+        const ans = Array.isArray(r.answers) ? r.answers[idx] : r.answers?.[k];
+        if (ans === ANSWER_KEY[k]) correct += 1;
+      }
+      return Math.round((correct / totalCount) * 100);
+    });
+
+    questionsChart.data.datasets[0].data = percents;
+    questionsChart.update();
+  }
+
+  onValue(answersRef, (snap) => {
+    updateCharts(snap.val());
+  });
+
+  const form = document.getElementById("quizForm");
+  const submitBtn = document.getElementById("submitBtn");
+  const msg = document.getElementById("msg");
+
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const msg = document.getElementById("msg");
-    const btn = e.target.querySelector("button");
-    if (btn) btn.disabled = true;
+    const studentName = document.getElementById("studentName").value.trim();
+    if (!studentName) return;
+
+    const qKeys = ["q1", "q2", "q3", "q4", "q5", "q6"];
+    const answers = [];
+    let score = 0;
+
+    for (const k of qKeys) {
+      const checked = form.querySelector(`input[name="${k}"]:checked`);
+      const val = checked ? checked.value : "";
+      answers.push(val);
+      if (val === ANSWER_KEY[k]) score += 1;
+    }
+
+    const total = qKeys.length;
+    submitBtn.disabled = true;
 
     const payload = {
       room,
@@ -165,19 +259,18 @@
 
     try {
       await push(answersRef, payload);
-      if (msg) {
-        msg.style.color = "#15803d";
-        msg.textContent = `Жөнөтүлдү! Жыйынтык: ${score}/${total}`;
-      }
+      msg.style.color = "#15803d";
+      msg.textContent = `Жөнөтүлдү! Жыйынтык: ${score}/${total}`;
+      form.reset();
+      document.getElementById("studentName").value = studentName;
     } catch (err) {
       console.error("Firebase катасы:", err);
-      if (btn) btn.disabled = false;
-      if (msg) {
-        msg.style.color = "#b91c1c";
-        msg.textContent = `Ката кетти: ${err.message || "интернетти же Firebase Rules текшериңиз."}`;
-      }
+      msg.style.color = "#b91c1c";
+      msg.textContent = `Ката кетти: ${err.message || "интернетти же Firebase Rules текшериңиз."}`;
+    } finally {
+      submitBtn.disabled = false;
     }
-  }
+  });
 </script>
 </body>
 </html>
